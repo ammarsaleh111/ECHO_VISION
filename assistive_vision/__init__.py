@@ -1,0 +1,1 @@
+"""Assistive Vision application package."""
