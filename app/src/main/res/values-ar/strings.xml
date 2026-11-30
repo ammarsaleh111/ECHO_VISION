@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">إيكو فيجن</string>
+    <string name="permission_needed">اسمح باستخدام الكاميرا لتصوير الصفحة.</string>
+    <string name="allow_camera">السماح باستخدام الكاميرا</string>
+    <string name="start_camera">تشغيل الكاميرا</string>
+    <string name="opening_camera">جارٍ تشغيل الكاميرا.</string>
+    <string name="camera_failed">تعذّر تشغيل الكاميرا الخلفية. جرّب تشغيل الكاميرا مرة أخرى.</string>
+    <string name="vision_unavailable">فحص جودة الصورة غير متاح على هذا الجهاز.</string>
+    <string name="quality_unavailable">تعذّر فحص موضع الصفحة. حاول تثبيت الهاتف.</string>
+    <string name="capture">تصوير الصفحة</string>
+    <string name="auto_capture">التصوير التلقائي</string>
+    <string name="torch_on">تشغيل الإضاءة</string>
+    <string name="torch_off">إطفاء الإضاءة</string>
+    <string name="torch_unavailable">إضاءة الكاميرا غير متاحة.</string>
+    <string name="repeat_guidance">إعادة الإرشادات</string>
+    <string name="find_page">ضع الهاتف فوق منتصف الصفحة بحيث تظهر زواياها الأربع.</string>
+    <string name="low_light">الصفحة تبدو مظلمة. جرّب زيادة الإضاءة.</string>
+    <string name="too_far">قرّب الهاتف من الصفحة.</string>
+    <string name="too_close">أبعد الهاتف قليلًا حتى تظهر الصفحة كاملة.</string>
+    <string name="move_left">حرّك الهاتف قليلًا إلى اليسار.</string>
+    <string name="move_right">حرّك الهاتف قليلًا إلى اليمين.</string>
+    <string name="move_up">حرّك الهاتف نحو أعلى الصفحة.</string>
+    <string name="move_down">حرّك الهاتف نحو أسفل الصفحة.</string>
+    <string name="keep_level">ثبّت الهاتف بشكل موازٍ للصفحة.</string>
+    <string name="possible_glare">قد يكون هناك انعكاس للضوء. غيّر موضع الإضاءة أو أطفئ إضاءة الكاميرا.</string>
+    <string name="hold_steady">تفاصيل النص باهتة أو غير واضحة. ثبّت الهاتف.</string>
+    <string name="hold_position">ثبّت الهاتف في هذا الموضع.</string>
+    <string name="ready">الصفحة داخل الإطار. صوّرها عندما تكون جاهزًا.</string>
+    <string name="capturing">جارٍ التقاط الصورة.</string>
+    <string name="retake_reason">أعد التصوير. %1$s</string>
+    <string name="capture_failed">تعذّر التقاط الصورة. حاول مرة أخرى.</string>
+    <string name="photo_accepted">تم التقاط الصورة واقتصاصها.</string>
+    <string name="take_another">التقاط صورة أخرى</string>
+    <string name="permission_settings">لاستخدام الكاميرا، اسمح بالوصول إليها في إعدادات التطبيق.</string>
+    <string name="open_settings">فتح إعدادات التطبيق</string>
+    <string name="automatic_capture_stopped">%1$s تم إيقاف التصوير التلقائي.</string>
+</resources>

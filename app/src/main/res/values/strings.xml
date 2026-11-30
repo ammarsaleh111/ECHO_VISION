@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Echo Vision</string>
+    <string name="permission_needed">Allow camera access to photograph a page.</string>
+    <string name="allow_camera">Allow camera</string>
+    <string name="start_camera">Start camera</string>
+    <string name="opening_camera">Opening camera.</string>
+    <string name="camera_failed">Could not open the back camera. Try Start camera again.</string>
+    <string name="vision_unavailable">Image quality checks are unavailable on this device.</string>
+    <string name="quality_unavailable">Could not check framing. Try holding the phone steady.</string>
+    <string name="capture">Capture page</string>
+    <string name="auto_capture">Automatic capture</string>
+    <string name="torch_on">Turn light on</string>
+    <string name="torch_off">Turn light off</string>
+    <string name="torch_unavailable">The camera light is unavailable.</string>
+    <string name="repeat_guidance">Repeat guidance</string>
+    <string name="find_page">Center the phone above the page. Keep all four corners in view.</string>
+    <string name="low_light">The page looks dark. Try more light.</string>
+    <string name="too_far">Move the phone closer to the page.</string>
+    <string name="too_close">Move the phone farther away so the page fits.</string>
+    <string name="move_left">Move the phone slightly left.</string>
+    <string name="move_right">Move the phone slightly right.</string>
+    <string name="move_up">Move the phone toward the top of the page.</string>
+    <string name="move_down">Move the phone toward the bottom of the page.</string>
+    <string name="keep_level">Hold the phone flat above the page.</string>
+    <string name="possible_glare">There may be glare. Move the light or turn off the camera light.</string>
+    <string name="hold_steady">Text detail looks faint or blurry. Hold the phone still.</string>
+    <string name="hold_position">Hold this position.</string>
+    <string name="ready">Page framed. Capture when ready.</string>
+    <string name="capturing">Taking photo.</string>
+    <string name="retake_reason">Retake the photo. %1$s</string>
+    <string name="capture_failed">Could not take the photo. Try again.</string>
+    <string name="photo_accepted">Photo captured and cropped.</string>
+    <string name="take_another">Take another photo</string>
+    <string name="permission_settings">To use the camera, allow camera access in app settings.</string>
+    <string name="open_settings">Open app settings</string>
+    <string name="automatic_capture_stopped">%1$s Automatic capture is off.</string>
+</resources>
