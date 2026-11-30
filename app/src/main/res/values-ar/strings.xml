@@ -1,0 +1,134 @@
+<resources>
+    <string name="app_name">إيكو فيجن</string>
+    <string name="permission_needed">اسمح باستخدام الكاميرا لتصوير الصفحة.</string>
+    <string name="allow_camera">السماح باستخدام الكاميرا</string>
+    <string name="start_camera">تشغيل الكاميرا</string>
+    <string name="opening_camera">جارٍ تشغيل الكاميرا.</string>
+    <string name="camera_failed">تعذّر تشغيل الكاميرا الخلفية. جرّب تشغيل الكاميرا مرة أخرى.</string>
+    <string name="vision_unavailable">فحص جودة الصورة غير متاح على هذا الجهاز.</string>
+    <string name="quality_unavailable">تعذّر فحص موضع الصفحة. حاول تثبيت الهاتف.</string>
+    <string name="capture">تصوير الصفحة</string>
+    <string name="auto_capture">التصوير التلقائي</string>
+    <string name="torch_on">تشغيل الإضاءة</string>
+    <string name="torch_off">إطفاء الإضاءة</string>
+    <string name="torch_unavailable">إضاءة الكاميرا غير متاحة.</string>
+    <string name="repeat_guidance">إعادة الإرشادات</string>
+    <string name="find_page">ضع الهاتف فوق منتصف الصفحة بحيث تظهر زواياها الأربع.</string>
+    <string name="low_light">الصفحة تبدو مظلمة. جرّب زيادة الإضاءة.</string>
+    <string name="too_far">قرّب الهاتف من الصفحة.</string>
+    <string name="too_close">أبعد الهاتف قليلًا حتى تظهر الصفحة كاملة.</string>
+    <string name="move_left">حرّك الهاتف قليلًا إلى اليسار.</string>
+    <string name="move_right">حرّك الهاتف قليلًا إلى اليمين.</string>
+    <string name="move_up">حرّك الهاتف نحو أعلى الصفحة.</string>
+    <string name="move_down">حرّك الهاتف نحو أسفل الصفحة.</string>
+    <string name="keep_level">ثبّت الهاتف بشكل موازٍ للصفحة.</string>
+    <string name="possible_glare">قد يكون هناك انعكاس للضوء. غيّر موضع الإضاءة أو أطفئ إضاءة الكاميرا.</string>
+    <string name="hold_steady">تفاصيل النص باهتة أو غير واضحة. ثبّت الهاتف.</string>
+    <string name="hold_position">ثبّت الهاتف في هذا الموضع.</string>
+    <string name="ready">الصفحة داخل الإطار. صوّرها عندما تكون جاهزًا.</string>
+    <string name="capturing">جارٍ التقاط الصورة.</string>
+    <string name="retake_reason">أعد التصوير. %1$s</string>
+    <string name="capture_failed">تعذّر التقاط الصورة. حاول مرة أخرى.</string>
+    <string name="photo_accepted">تم التقاط الصورة واقتصاصها.</string>
+    <string name="take_another">التقاط صورة أخرى</string>
+    <string name="permission_settings">لاستخدام الكاميرا، اسمح بالوصول إليها في إعدادات التطبيق.</string>
+    <string name="open_settings">فتح إعدادات التطبيق</string>
+    <string name="automatic_capture_stopped">%1$s تم إيقاف التصوير التلقائي.</string>
+    <string name="page_processing">تم التصوير. جارٍ قراءة الصفحة.</string>
+    <string name="page_ready">الصفحة جاهزة. اختر نظرة عامة أو المقطع التالي.</string>
+    <string name="choose_photo">اختيار صورة صفحة</string>
+    <string name="importing_photo">جارٍ فتح صورة الصفحة.</string>
+    <string name="import_failed">تعذّر فتح الصورة. جرّب صورة أخرى.</string>
+    <string name="ocr_failed">تعذّر تشغيل قارئ النص. يمكنك تجربة تصوير صفحة أخرى.</string>
+    <string name="reading_mode">مستوى التفاصيل</string>
+    <string name="overview">نظرة عامة على الصفحة</string>
+    <string name="next_block">المقطع التالي</string>
+    <string name="previous_block">المقطع السابق</string>
+    <string name="next_section">القسم التالي</string>
+    <string name="previous_section">القسم السابق</string>
+    <string name="skip_visual">تخطّي الأشكال</string>
+    <string name="repeat_passage">إعادة المقطع</string>
+    <string name="stop_reading">إيقاف الكلام</string>
+    <string name="previous_page">الصفحة السابقة</string>
+    <string name="next_page">الصفحة التالية</string>
+    <string name="find_heading">البحث عن عنوان</string>
+    <string name="ask_page">سؤال عن الصفحة</string>
+    <string name="voice_command">قل أمرًا أو سؤالًا</string>
+    <string name="reader_settings">إعدادات القارئ</string>
+    <string name="clear_session">مسح الجلسة</string>
+    <string name="clear_session_confirm">هل تريد حذف كل صفحات هذه الجلسة؟</string>
+    <string name="session_cleared">تم مسح الجلسة.</string>
+    <string name="session_full">تحتوي الجلسة على ٢٠ صفحة. امسحها لبدء جلسة جديدة.</string>
+    <string name="heading_unavailable">لم أجد عنوانًا واحدًا مطابقًا.</string>
+    <string name="no_answer">لم أجد إجابة واضحة في النص المصوَّر.</string>
+    <string name="answer_excerpt">الصفحة %1$d. %2$s %3$s</string>
+    <string name="no_more_blocks">لا توجد مقاطع أخرى مطابقة في هذه الصفحة.</string>
+    <string name="no_more_pages">لا توجد صفحات أخرى في هذا الاتجاه.</string>
+    <string name="page_says">النص في الصفحة.</string>
+    <string name="interpretation">وصف المساعد.</string>
+    <string name="unreadable_block">%1$s. هذا المقطع غير مؤكد أو غير مقروء.</string>
+    <string name="read_block">%1$s. %2$s %3$s</string>
+    <string name="visual_skipped">%1$s. وصف الشكل متاح في الوضع العادي أو وضع التفاصيل الكاملة.</string>
+    <string name="visual_caption">يقول التعليق في الصفحة. %1$s</string>
+    <string name="page_overview">الصفحة %1$d من %2$d. عدد العناوين %3$d، والأشكال أو الجداول المحددة %4$d، والتعليقات %5$d، والمقاطع غير المؤكدة %6$d.</string>
+    <string name="page_unreadable">الصفحة %1$d من %2$d. لم أتمكن من قراءة نص كافٍ. جرّب التصوير مرة أخرى.</string>
+    <string name="page_heading">العنوان الأول. %1$s</string>
+    <string name="exact_caution">يقرأ الوضع الحرفي النص الذي تم التعرف عليه. راجع العبارات المهمة في المصدر.</string>
+    <string name="table_dimensions">%1$d صفوف مع العناوين، و%2$d أعمدة.</string>
+    <string name="table_row">صف البيانات %1$d.</string>
+    <string name="table_cell">%1$s. %2$s.</string>
+    <string name="empty_cell">خانة فارغة</string>
+    <string name="uncertain_cell">نص غير مؤكد</string>
+    <string name="table_more">اختر التفاصيل الكاملة لبقية الصفوف.</string>
+    <string name="listening">جارٍ الاستماع لأمر أو سؤال.</string>
+    <string name="voice_unavailable">التعرف على الكلام دون اتصال غير متاح لهذا الجهاز أو لهذه اللغة. استخدم الأزرار أو اكتب سؤالك.</string>
+    <string name="voice_not_recognized">لم أفهم الأمر. جرّب مرة أخرى أو استخدم الأزرار.</string>
+    <string name="mic_permission">اسمح بالوصول إلى الميكروفون لاستخدام الأوامر الصوتية. يمكنك أيضًا استخدام الأزرار الأخرى.</string>
+    <string name="speech_rate">سرعة الكلام</string>
+    <string name="speech_language">لغة الأوامر</string>
+    <string name="speech_voices">أصوات النظام</string>
+    <string name="playback_voice">صوت القراءة</string>
+    <string name="settings_unavailable">إعدادات أصوات النظام غير متاحة على هذا الجهاز.</string>
+    <string name="visual_check">وصف الأشكال عبر الإنترنت</string>
+    <string name="visual_consent">هل ترسل الصفحة المقصوصة إلى خادم التحليل المحدد؟ قد يرسل الخادم الصورة إلى مزود النموذج. استخدم الصفحات المسموح بمشاركتها فقط.</string>
+    <string name="visual_server">رابط HTTPS لخادم التحليل</string>
+    <string name="visual_token">رمز الوصول لهذه الجلسة</string>
+    <string name="visual_url_invalid">أدخل رابط HTTPS لخادم التحليل.</string>
+    <string name="visual_pending">جارٍ فحص الأشكال. يمكنك مواصلة القراءة.</string>
+    <string name="visual_complete">أوصاف الأشكال جاهزة. استخدم المقطع التالي أو نظرة عامة على الصفحة.</string>
+    <string name="visual_none">لم يجد الخادم أوصافًا مدعومة للأشكال.</string>
+    <string name="visual_failed">تحليل الأشكال غير متاح. يمكنك متابعة قراءة النص المحلي.</string>
+    <string name="visual_cancelled">تم إلغاء تحليل الأشكال.</string>
+    <string-array name="reading_modes">
+        <item>سريع</item>
+        <item>عادي</item>
+        <item>تفاصيل كاملة</item>
+        <item>حرفي</item>
+    </string-array>
+    <string-array name="block_kinds">
+        <item>العنوان</item>
+        <item>عنوان القسم</item>
+        <item>نص</item>
+        <item>عنصر قائمة</item>
+        <item>جدول</item>
+        <item>معادلة</item>
+        <item>تفاعل</item>
+        <item>شكل</item>
+        <item>رسم بياني</item>
+        <item>مخطط</item>
+        <item>تعليق</item>
+        <item>ملاحظة جانبية</item>
+        <item>حاشية</item>
+        <item>رقم الصفحة</item>
+    </string-array>
+    <string-array name="speech_rates">
+        <item>بطيئة</item>
+        <item>عادية</item>
+        <item>سريعة</item>
+    </string-array>
+    <string-array name="speech_languages">
+        <item>لغة الجهاز</item>
+        <item>العربية (مصر)</item>
+        <item>الإنجليزية</item>
+    </string-array>
+</resources>
