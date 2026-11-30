@@ -1,6 +1,7 @@
 name: Mobile builds
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +18,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - run: ./run.sh build
@@ -32,6 +36,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          target: google_apis
           arch: x86_64
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest

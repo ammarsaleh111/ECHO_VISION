@@ -131,6 +131,59 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
         return List.of(List.copyOf(cells));
     }
 
+    static List<Line> splitJoinedColumns(List<Line> lines, List<Line> words) {
+        List<List<Line>> splits = new ArrayList<>(lines.size());
+        int splitCount = 0;
+        for (Line line : lines) {
+            Box region = line.box();
+            if (region.left() >= .44 || region.right() <= .56) {
+                splits.add(List.of(line));
+                continue;
+            }
+            List<Line> left = new ArrayList<>();
+            List<Line> right = new ArrayList<>();
+            boolean inGutter = false;
+            for (Line word : words) {
+                Box box = word.box();
+                if (box.centerY() < region.top() || box.centerY() > region.bottom()
+                        || box.right() < region.left() - .01 || box.left() > region.right() + .01) continue;
+                if (box.right() < .49) left.add(word);
+                else if (box.left() > .51) right.add(word);
+                else inGutter = true;
+            }
+            if (inGutter || left.size() < 2 || right.size() < 2) {
+                splits.add(List.of(line));
+                continue;
+            }
+            Line leftLine = joinWords(left);
+            Line rightLine = joinWords(right);
+            if (rightLine.box().left() - leftLine.box().right() < .070) {
+                splits.add(List.of(line));
+                continue;
+            }
+            splits.add(List.of(leftLine, rightLine));
+            splitCount++;
+        }
+        if (splitCount < 3) return lines;
+        List<Line> result = new ArrayList<>();
+        for (List<Line> pair : splits) result.addAll(pair);
+        return result;
+    }
+
+    private static Line joinWords(List<Line> words) {
+        Box box = words.get(0).box();
+        double confidence = 0;
+        List<String> literal = new ArrayList<>();
+        for (Line word : words) {
+            Box next = word.box();
+            box = new Box(Math.min(box.left(), next.left()), Math.min(box.top(), next.top()),
+                    Math.max(box.right(), next.right()), Math.max(box.bottom(), next.bottom()));
+            literal.add(word.text());
+            confidence += word.confidence();
+        }
+        return new Line(String.join(" ", literal), box, (float) (confidence / words.size()));
+    }
+
     static boolean mayNeedSingleBlockPass(List<Line> lines, double confidence) {
         return confidence < 84 && !hasTwoColumns(lines);
     }

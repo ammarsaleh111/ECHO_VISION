@@ -35,6 +35,7 @@
     <string name="open_settings">فتح إعدادات التطبيق</string>
     <string name="automatic_capture_stopped">%1$s تم إيقاف التصوير التلقائي.</string>
     <string name="page_processing">تم التصوير. جارٍ قراءة الصفحة.</string>
+    <string name="page_ready">الصفحة جاهزة. اختر نظرة عامة أو المقطع التالي.</string>
     <string name="choose_photo">اختيار صورة صفحة</string>
     <string name="importing_photo">جارٍ فتح صورة الصفحة.</string>
     <string name="import_failed">تعذّر فتح الصورة. جرّب صورة أخرى.</string>
@@ -86,6 +87,7 @@
     <string name="speech_rate">سرعة الكلام</string>
     <string name="speech_language">لغة الأوامر</string>
     <string name="speech_voices">أصوات النظام</string>
+    <string name="playback_voice">صوت القراءة</string>
     <string name="settings_unavailable">إعدادات أصوات النظام غير متاحة على هذا الجهاز.</string>
     <string name="visual_check">وصف الأشكال عبر الإنترنت</string>
     <string name="visual_consent">هل ترسل الصفحة المقصوصة إلى خادم التحليل المحدد؟ قد يرسل الخادم الصورة إلى مزود النموذج. استخدم الصفحات المسموح بمشاركتها فقط.</string>

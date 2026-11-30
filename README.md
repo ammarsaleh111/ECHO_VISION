@@ -1,27 +1,55 @@
 # Echo Vision v2
 
-Echo Vision is a mobile page reader in development for blind and low-vision students. The first Android milestone guides the capture of single printed sheets in Arabic and English. It checks framing, lighting and sharpness, gives retake guidance, and crops accepted photos to the page. Page reading and iOS support are later milestones.
+Echo Vision helps blind and low-vision students listen to their Arabic, English, or mixed-language study pages. It extracts printed text on the device, announces a page overview, and lets students move through blocks and captured pages. Android also offers guided camera capture, ruled-table extraction, and a limited offline line-chart detector. Optional online descriptions use an analysis server you configure.
 
-## Run the Android capture prototype
+## Run on Android
 
-Use JDK 17, Android SDK platform 36, Android SDK build tools 35.0.0, and platform-tools. Set `ANDROID_HOME` to the Android SDK directory or open the repository in Android Studio and let it configure the SDK. Put the SDK's platform-tools directory on `PATH` for the install script. The Gradle wrapper downloads the pinned Gradle version and dependencies on its first run.
+Install Android Studio or the Android command-line tools, JDK 17, Android SDK Platform 36, Build-Tools 35.0.0, and Platform-Tools. Set `JAVA_HOME` and `ANDROID_HOME`. For installation from the command line, put the SDK's `platform-tools` directory on `PATH` and connect an Android 8 or later device with USB debugging enabled.
 
-- Run `./run.sh build` to produce `app/build/outputs/apk/debug/app-debug.apk`.
-- Run `./run.sh check` to run JVM tests and Android lint.
-- Run `./run.sh install` with one Android 8 or later device connected and USB debugging enabled. On Windows, use `gradlew.bat :app:assembleDebug` or install from Android Studio.
+```sh
+./run.sh build
+./run.sh check
+adb devices
+./run.sh install
+```
 
-The app uses the device language. An installed local TTS voice speaks guidance when TalkBack's touch exploration is off. TalkBack reads controls and status when enabled. The app uses system haptics and basic audio cues when the corresponding settings and hardware allow. Camera frames and photos are processed in memory.
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. On Windows, use `gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` and choose your device in Android Studio. You can also run `gradlew.bat :app:installDebug`, then open Echo Vision on the phone. With an emulator or device connected, run `./gradlew :app:connectedDebugAndroidTest` for the native OCR and table tests.
 
-## Try the capture flow
+The first build downloads dependencies. Once installed, capturing, OCR, navigation, and speech with installed voices work offline. The universal debug APK includes native libraries for multiple CPU architectures.
 
-1. Put a printed page on a surface that contrasts with the sheet. Open Echo Vision and choose **Allow camera** if prompted.
-2. Hold the back camera above the sheet. Follow the guidance. Use **Repeat guidance** to hear it again and **Turn light on** if available and the page is dark.
-3. Choose **Capture page** once the page is framed. To try hands-free capture, turn on **Automatic capture** and hold position while the app checks for stability.
-4. If the app asks for a retake, follow the spoken reason and try again. A failed shot turns automatic capture off. Turn it on again to retry hands-free. When it announces the photo was captured and cropped, choose **Take another photo** to start again.
+## Run on iPhone
 
-## Research, design and scope
+Use macOS, Xcode, and XcodeGen. A physical phone is required for the VisionKit scanner. The simulator can build the app and open imported page images.
+
+```sh
+brew install xcodegen
+xcodegen generate --spec ios/project.yml
+open ios/EchoVision.xcodeproj
+```
+
+For a simulator build, run `./run.sh ios`. To run on a phone, choose your development team in Signing & Capabilities, select the device, and press Run. Xcode may require a bundle identifier unique to your signing team. The app needs iOS 17 or later.
+
+## Optional visual analysis server
+
+The app starts with local analysis. To request an online description, run the service using Python 3.10 or later and a Gemini model that supports image inputs and structured output. Keep the model key on the server.
+
+```sh
+export GEMINI_MODEL='your-supported-model-id'
+export ECHO_ACCESS_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+./run.sh server
+```
+
+Supply `GEMINI_API_KEY` through your hosting service's secret manager or your local shell environment before starting. Use HTTPS and forward only `POST /v1/analyze` to the service at `127.0.0.1:8765`. Set the reverse proxy body limit to 3 MB, allow streaming without buffering, and keep request-body logging disabled. `ECHO_HOST`, `ECHO_PORT`, and `ECHO_HOURLY_LIMIT` can be set through the server environment. The service defaults to 30 requests per hour and two simultaneous jobs. [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output)
+
+In the app, open **Analysis server** settings and provide your full HTTPS endpoint and the app access token. Choose **Describe visuals online** on the most recent capture and confirm the upload when prompted. Use your own or shareable materials until your organization has reviewed the configured provider's terms for student data. No provider account is needed for local reading.
+
+## Project documents
 
 - [Research and decisions](docs/research.md)
-- [Architecture, interaction and evaluation design](docs/architecture.md)
+- [Architecture and interaction design](docs/architecture.md)
+- [Evaluation report](docs/evaluation.md)
+- [Accessible user guide](docs/user-guide.md)
+- [Demo script](docs/demo.md)
+- [Known limitations and roadmap](docs/roadmap.md)
 
-The universal debug APK is about 140 MB with native libraries for four CPU architectures. Capture thresholds are provisional. Bright white areas can trigger glare warnings and sparse pages can trigger sharpness warnings. The contour detector works best with the whole sheet visible. Test direction cues, automatic capture, accessibility focus, Arabic voices and the quality checks on real phones before relying on the prototype. The next implementation milestone adds bilingual printed text and simple reading order.
+The bundled English and Arabic trained data come from Tesseract tessdata_fast 4.1.0. Its Apache 2.0 license is included with the models. [Upstream model release](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0)

@@ -4,6 +4,7 @@ import android.content.ContentResolver;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
+import android.graphics.ColorSpace;
 import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
@@ -23,6 +24,7 @@ final class PhotoImport {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri),
                     (decoder, info, source) -> {
                         decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
                         int width = info.getSize().getWidth();
                         int height = info.getSize().getHeight();
                         double scale = Math.min(1, MAX_EDGE / (double) Math.max(width, height));

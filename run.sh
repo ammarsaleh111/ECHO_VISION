@@ -8,5 +8,11 @@ case "${1:-build}" in
         ./gradlew :app:installDebug
         adb shell am start -n org.echovision.capture/.CaptureActivity
         ;;
-    *) printf '%s\n' 'Usage: ./run.sh [build|check|install]' >&2; exit 2 ;;
+    server) exec python3 -m server.echo_server ;;
+    ios)
+        xcodegen generate --spec ios/project.yml
+        exec xcodebuild -project ios/EchoVision.xcodeproj -scheme EchoVision \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        ;;
+    *) printf '%s\n' 'Usage: ./run.sh [build|check|install|server|ios]' >&2; exit 2 ;;
 esac

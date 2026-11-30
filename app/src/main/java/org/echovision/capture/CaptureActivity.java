@@ -618,7 +618,7 @@ public class CaptureActivity extends ComponentActivity {
         updateAction();
         if (page == null) showMessage(R.string.ocr_failed);
         else {
-            status.setText(R.string.photo_accepted);
+            status.setText(R.string.page_ready);
             reader.append(page);
             imagePage = reader.pageIndex();
             imageDocument = page;
@@ -703,12 +703,15 @@ public class CaptureActivity extends ComponentActivity {
     }
 
     private void addVoice(Set<Voice> voices, Locale locale) {
+        String preferred = getSharedPreferences("reading", MODE_PRIVATE)
+                .getString("voice:" + locale.getLanguage(), "");
         voices.stream()
                 .filter(voice -> !voice.isNetworkConnectionRequired())
                 .filter(voice -> !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
                 .filter(voice -> voice.getLocale().getLanguage().equals(locale.getLanguage()))
-                .sorted(Comparator.<Voice>comparingInt(voice ->
-                        voice.getLocale().equals(locale) ? 1 : 0).reversed()
+                .sorted(Comparator.<Voice>comparingInt(voice -> voice.getName().equals(preferred) ? 1 : 0)
+                        .reversed().thenComparing(Comparator.<Voice>comparingInt(voice ->
+                                voice.getLocale().equals(locale) ? 1 : 0).reversed())
                         .thenComparing(Comparator.comparingInt(Voice::getQuality).reversed()))
                 .findFirst().ifPresent(voice -> localVoices.put(locale.getLanguage(), voice));
     }
@@ -886,14 +889,16 @@ public class CaptureActivity extends ComponentActivity {
 
     private void readerSettings() {
         String[] labels = {getString(R.string.speech_rate), getString(R.string.speech_language),
-                getString(R.string.speech_voices), getString(R.string.visual_server)};
+                getString(R.string.playback_voice), getString(R.string.speech_voices),
+                getString(R.string.visual_server)};
         new AlertDialog.Builder(this).setTitle(R.string.reader_settings)
                 .setItems(labels, (dialog, which) -> {
                     switch (which) {
                         case 0 -> chooseReadingSetting("rate", R.string.speech_rate, R.array.speech_rates, 1);
                         case 1 -> chooseReadingSetting("commandLanguage", R.string.speech_language,
                                 R.array.speech_languages, 0);
-                        case 2 -> {
+                        case 2 -> choosePlaybackVoice();
+                        case 3 -> {
                             try {
                                 startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
                             } catch (android.content.ActivityNotFoundException unavailable) {
@@ -902,6 +907,35 @@ public class CaptureActivity extends ComponentActivity {
                         }
                         default -> editVisualServer();
                     }
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void choosePlaybackVoice() {
+        Set<Voice> installed = speech == null ? null : speech.getVoices();
+        if (installed == null) {
+            reader.report(R.string.settings_unavailable);
+            return;
+        }
+        var options = installed.stream().filter(voice -> !voice.isNetworkConnectionRequired())
+                .filter(voice -> !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
+                .filter(voice -> voice.getLocale().getLanguage().equals("ar")
+                        || voice.getLocale().getLanguage().equals("en"))
+                .sorted(Comparator.comparing(Voice::getName))
+                .collect(java.util.stream.Collectors.toList());
+        if (options.isEmpty()) {
+            reader.report(R.string.settings_unavailable);
+            return;
+        }
+        String[] names = options.stream().map(voice -> voice.getLocale()
+                .getDisplayName(deviceLanguage()) + " · " + voice.getName()).toArray(String[]::new);
+        new AlertDialog.Builder(this).setTitle(R.string.playback_voice)
+                .setItems(names, (dialog, which) -> {
+                    Voice selected = options.get(which);
+                    String language = selected.getLocale().getLanguage();
+                    getSharedPreferences("reading", MODE_PRIVATE).edit()
+                            .putString("voice:" + language, selected.getName()).apply();
+                    localVoices.put(language, selected);
+                    if (language.equals(deviceLanguage().getLanguage())) voiceReady = true;
                 }).setNegativeButton(android.R.string.cancel, null).show();
     }
 

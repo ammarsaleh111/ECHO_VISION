@@ -21,6 +21,7 @@ public final class LayoutProbe {
         int bottom;
         float summed;
         final List<String> words = new ArrayList<>();
+        final List<DocumentPage.Line> geometry = new ArrayList<>();
     }
 
     public static void main(String[] args) throws Exception {
@@ -45,8 +46,13 @@ public final class LayoutProbe {
                 row.top = Math.min(row.top, y);
                 row.right = Math.max(row.right, x + Integer.parseInt(fields[8]));
                 row.bottom = Math.max(row.bottom, y + Integer.parseInt(fields[9]));
-                row.summed += Float.parseFloat(fields[10]);
+                float confidence = Float.parseFloat(fields[10]);
+                row.summed += confidence;
                 row.words.add(fields[11]);
+                var bounds = new DocumentPage.Box(x / (double) width, y / (double) height,
+                        (x + Integer.parseInt(fields[8])) / (double) width,
+                        (y + Integer.parseInt(fields[9])) / (double) height);
+                row.geometry.add(new DocumentPage.Line(fields[11], bounds, confidence));
             }
         }
         List<DocumentPage.Line> lines = lines(rows, width, height);
@@ -97,6 +103,7 @@ public final class LayoutProbe {
             lines.add(new DocumentPage.Line(String.join(" ", row.words), box,
                     row.summed / row.words.size()));
         }
-        return lines;
+        List<DocumentPage.Line> words = rows.values().stream().flatMap(row -> row.geometry.stream()).toList();
+        return DocumentPage.splitJoinedColumns(lines, words);
     }
 }

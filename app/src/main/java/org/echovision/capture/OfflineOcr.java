@@ -54,8 +54,9 @@ final class OfflineOcr {
         engine.setPageSegMode(mode);
         engine.setImage(image);
         engine.getUTF8Text();
-        return new Scan(regions(image, TEXTLINE, 300), regions(image, WORD, 2500),
-                engine.meanConfidence());
+        List<DocumentPage.Line> lines = regions(image, TEXTLINE, 300);
+        List<DocumentPage.Line> words = regions(image, WORD, 2500);
+        return new Scan(DocumentPage.splitJoinedColumns(lines, words), words, engine.meanConfidence());
     }
 
     private List<DocumentPage.Line> regions(Bitmap image, int level, int maximum) {

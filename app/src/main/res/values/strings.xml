@@ -35,6 +35,7 @@
     <string name="open_settings">Open app settings</string>
     <string name="automatic_capture_stopped">%1$s Automatic capture is off.</string>
     <string name="page_processing">Photo captured. Reading the page.</string>
+    <string name="page_ready">Page ready. Use Page overview or Next block.</string>
     <string name="choose_photo">Choose a page photo</string>
     <string name="importing_photo">Opening the page photo.</string>
     <string name="import_failed">Could not open the photo. Try another image.</string>
@@ -86,6 +87,7 @@
     <string name="speech_rate">Speech rate</string>
     <string name="speech_language">Command language</string>
     <string name="speech_voices">System voices</string>
+    <string name="playback_voice">Reading voice</string>
     <string name="settings_unavailable">System voice settings are unavailable on this device.</string>
     <string name="visual_check">Describe visuals online</string>
     <string name="visual_consent">Send this cropped page to your configured analysis server? It may send the image to its model provider. Use only pages you can share.</string>
