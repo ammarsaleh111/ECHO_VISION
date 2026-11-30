@@ -1,0 +1,35 @@
+name: Mobile builds
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: ./run.sh build
+      - run: ./run.sh check
+      - run: python3 -m unittest server.test_echo_server
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate --spec ios/project.yml
+      - name: Build for simulator
+        run: |
+          xcodebuild -project ios/EchoVision.xcodeproj -scheme EchoVision \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
