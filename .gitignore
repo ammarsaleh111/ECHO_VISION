@@ -6,3 +6,9 @@ local.properties
 *.jks
 *.keystore
 .env
+__pycache__/
+*.pyc
+DerivedData/
+*.xcuserstate
+xcuserdata/
+ios/EchoVision.xcodeproj/

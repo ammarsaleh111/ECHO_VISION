@@ -1,0 +1,164 @@
+package org.echovision.capture;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+record DocumentPage(boolean rtl, List<Block> blocks) {
+    enum Kind { TITLE, HEADING, TEXT, LIST, TABLE, EQUATION, REACTION, FIGURE, GRAPH, DIAGRAM,
+        CAPTION, SIDEBAR, FOOTNOTE, PAGE_NUMBER }
+
+    record Box(double left, double top, double right, double bottom) {
+        double height() { return bottom - top; }
+        double centerY() { return (top + bottom) / 2; }
+    }
+
+    record Line(String text, Box box, float confidence) {}
+
+    record Block(int id, Kind kind, String literal, Box box, float confidence, String language,
+                 int anchor, List<List<String>> cells) {
+        boolean readable() {
+            float threshold = kind == Kind.EQUATION || kind == Kind.REACTION ? 85 : 60;
+            return confidence >= threshold && !literal.trim().isEmpty();
+        }
+        boolean visual() { return kind == Kind.FIGURE || kind == Kind.GRAPH || kind == Kind.DIAGRAM; }
+        boolean heading() { return kind == Kind.TITLE || kind == Kind.HEADING; }
+    }
+
+    private static final Pattern LIST = Pattern.compile("^(?:[•●▪-]|\\p{Nd}{1,2}[.)-])\\s+.+");
+    private static final Pattern CAPTION = Pattern.compile(
+            "^(figure|fig\\.?|graph|chart|diagram|table|الشكل|شكل|الرسم|رسم|الجدول|جدول)(?:\\s|[:.]).*",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern REACTION = Pattern.compile(
+            ".*[A-Z].*(?:→|⇌|⟶|->|⇄).*?[A-Z].*");
+    private static final Pattern EQUATION = Pattern.compile(
+            "[\\p{L}\\p{Nd}₀-₉⁰-⁹=≈≠≤≥+−×÷√*/^().,·²³⁻\\s-]{3,100}");
+
+    static DocumentPage fromLines(List<Line> source) {
+        List<Line> lines = new ArrayList<>();
+        for (Line line : source) {
+            if (!line.text().trim().isEmpty() && lines.size() < 300) lines.add(line);
+        }
+        if (lines.isEmpty()) return new DocumentPage(false, List.of());
+
+        String combined = String.join(" ", lines.stream().map(Line::text).collect(java.util.stream.Collectors.toList()));
+        boolean rtl = languageOf(combined).equals("ar");
+        double[] heights = lines.stream().mapToDouble(line -> line.box().height()).sorted().toArray();
+        double median = heights[heights.length / 2];
+        List<Line> ordered = order(lines, rtl);
+        List<Block> blocks = new ArrayList<>();
+        for (int i = 0; i < ordered.size(); i++) {
+            Line line = ordered.get(i);
+            Kind kind = classify(line, i == 0, median);
+            List<List<String>> cells = kind == Kind.TABLE ? tableCells(line.text()) : List.of();
+            if (kind == Kind.TABLE && i + 1 < ordered.size()) {
+                List<List<String>> grouped = new ArrayList<>(cells);
+                Box bounds = line.box();
+                float confidence = line.confidence();
+                StringBuilder literal = new StringBuilder(line.text());
+                while (i + 1 < ordered.size()) {
+                    Line next = ordered.get(i + 1);
+                    List<List<String>> nextCells = tableCells(next.text());
+                    if (nextCells.isEmpty() || nextCells.get(0).size() != cells.get(0).size()
+                            || next.box().top() - bounds.bottom() > median * 2.5) break;
+                    i++;
+                    grouped.add(nextCells.get(0));
+                    literal.append('\n').append(next.text());
+                    confidence = Math.min(confidence, next.confidence());
+                    bounds = new Box(Math.min(bounds.left(), next.box().left()), bounds.top(),
+                            Math.max(bounds.right(), next.box().right()), next.box().bottom());
+                }
+                line = new Line(literal.toString(), bounds, confidence);
+                cells = List.copyOf(grouped);
+            }
+            int anchor = (kind == Kind.FOOTNOTE || kind == Kind.SIDEBAR) && !blocks.isEmpty()
+                    ? blocks.get(blocks.size() - 1).id() : 0;
+            blocks.add(new Block(blocks.size() + 1, kind, line.text(), line.box(), line.confidence(),
+                    languageOf(line.text()), anchor, cells));
+        }
+        return new DocumentPage(rtl, List.copyOf(blocks));
+    }
+
+    static String languageOf(String value) {
+        long arabic = value.codePoints().filter(c -> Character.UnicodeScript.of(c)
+                == Character.UnicodeScript.ARABIC && Character.isLetter(c)).count();
+        long latin = value.codePoints().filter(c -> Character.UnicodeScript.of(c)
+                == Character.UnicodeScript.LATIN && Character.isLetter(c)).count();
+        return arabic > 0 && arabic >= latin ? "ar" : "en";
+    }
+
+    static String searchable(String value) {
+        return Normalizer.normalize(value.toLowerCase(Locale.ROOT), Normalizer.Form.NFKC)
+                .replaceAll("\\p{M}|ـ", "").replaceAll("[أإآٱ]", "ا")
+                .replace('ى', 'ي').replaceAll("[^\\p{L}\\p{Nd}]+", " ").trim();
+    }
+
+    private static Kind classify(Line line, boolean first, double median) {
+        String text = line.text();
+        Box box = line.box();
+        if (CAPTION.matcher(text).matches()) return Kind.CAPTION;
+        if (!tableCells(text).isEmpty()) return Kind.TABLE;
+        if (REACTION.matcher(text).matches()) return Kind.REACTION;
+        if (text.contains("=") && EQUATION.matcher(text).matches()) return Kind.EQUATION;
+        if (box.top() > .84 && text.matches("\\p{Nd}{1,4}")) return Kind.PAGE_NUMBER;
+        if (box.top() > .76 && box.height() < median * .83
+                && text.matches("^[*†‡\\p{Nd}].*")) return Kind.FOOTNOTE;
+        if (text.matches("(?i)^(note|tip|ملاحظة|تنبيه)\\s*[:：].*")) return Kind.SIDEBAR;
+        if (LIST.matcher(text).matches()) return Kind.LIST;
+        if (text.length() <= 100 && box.height() > median * 1.22) {
+            return first ? Kind.TITLE : Kind.HEADING;
+        }
+        return Kind.TEXT;
+    }
+
+    private static List<List<String>> tableCells(String text) {
+        if (!text.contains("|")) return List.of();
+        String[] parts = text.trim().replaceAll("^\\||\\|$", "").split("\\|", -1);
+        if (parts.length < 2 || parts.length > 10) return List.of();
+        List<String> cells = new ArrayList<>();
+        for (String part : parts) cells.add(part.trim());
+        if (cells.stream().filter(cell -> !cell.isEmpty()).count() < 2) return List.of();
+        return List.of(List.copyOf(cells));
+    }
+
+    private static List<Line> order(List<Line> input, boolean rtl) {
+        Comparator<Line> byTop = Comparator.comparingDouble(line -> line.box().centerY());
+        Comparator<Line> bySide = Comparator.comparingDouble(line -> line.box().left());
+        if (rtl) bySide = bySide.reversed();
+        List<Line> sorted = new ArrayList<>(input);
+        sorted.sort(byTop.thenComparing(bySide));
+        List<Line> left = sorted.stream().filter(line -> line.box().right() <= .50).collect(java.util.stream.Collectors.toList());
+        List<Line> right = sorted.stream().filter(line -> line.box().left() >= .50).collect(java.util.stream.Collectors.toList());
+        if (left.size() < 3 || right.size() < 3) return sorted;
+        double leftBottom = left.get(left.size() - 1).box().bottom();
+        double rightBottom = right.get(right.size() - 1).box().bottom();
+        if (leftBottom <= right.get(0).box().top() || rightBottom <= left.get(0).box().top()) {
+            return sorted;
+        }
+
+        List<Line> result = new ArrayList<>();
+        List<Line> band = new ArrayList<>();
+        for (Line line : sorted) {
+            if (line.box().left() < .50 && line.box().right() > .50) {
+                addBand(band, result, rtl);
+                result.add(line);
+            } else {
+                band.add(line);
+            }
+        }
+        addBand(band, result, rtl);
+        return result;
+    }
+
+    private static void addBand(List<Line> band, List<Line> result, boolean rtl) {
+        for (boolean left : new boolean[]{!rtl, rtl}) {
+            for (Line line : band) {
+                if ((line.box().right() <= .50) == left) result.add(line);
+            }
+        }
+        band.clear();
+    }
+}

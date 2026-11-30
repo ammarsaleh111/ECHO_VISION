@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "إيكو فيجن";
+"NSCameraUsageDescription" = "تصوير صفحات الدراسة.";
+"NSMicrophoneUsageDescription" = "الاستماع إلى أوامر الصفحة على الجهاز عند الطلب.";
+"NSSpeechRecognitionUsageDescription" = "تفسير أوامر الصفحة باستخدام التعرف على الكلام على الجهاز.";

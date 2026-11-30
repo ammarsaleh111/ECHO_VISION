@@ -1,6 +1,7 @@
 package org.echovision.capture;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -12,6 +13,9 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
+import android.text.InputType;
+import android.text.Spanned;
+import android.text.style.LocaleSpan;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.Surface;
@@ -19,6 +23,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -42,9 +47,12 @@ import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.Lifecycle;
 
+import java.net.URL;
 import java.nio.ByteBuffer;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -72,10 +80,28 @@ public class CaptureActivity extends ComponentActivity {
                 }
             });
 
+    private final ActivityResultLauncher<String> microphonePermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), allowed -> {
+                if (allowed) startVoice();
+                else CaptureActivity.this.reader.report(R.string.mic_permission);
+            });
+
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final CaptureStability stability = new CaptureStability();
     private final PageQuality quality = new PageQuality();
 
+    private final ExecutorService visualWorker = Executors.newSingleThreadExecutor();
+    private VisualService pendingVisuals;
+    private URL visualEndpoint;
+    private String visualToken = "";
+    private Bitmap currentImage;
+    private int imagePage = -1;
+    private DocumentPage imageDocument;
+
+    private final VoiceInput voiceInput = new VoiceInput();
+    private final Map<String, Voice> localVoices = new HashMap<>();
+    private OfflineOcr ocr;
+    private ReaderPanel reader;
     private PreviewView preview;
     private ImageView review;
     private TextView status;
@@ -105,6 +131,7 @@ public class CaptureActivity extends ComponentActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ocr = new OfflineOcr(this);
         buildScreen();
         try {
             tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 55);
@@ -145,6 +172,7 @@ public class CaptureActivity extends ComponentActivity {
     @Override
     protected void onPause() {
         canSpeak = false;
+        voiceInput.close();
         stability.reset();
         frameGeneration++;
         if (speech != null) {
@@ -159,6 +187,9 @@ public class CaptureActivity extends ComponentActivity {
         if (provider != null) {
             provider.unbindAll();
         }
+        cancelVisuals();
+        visualWorker.shutdown();
+        worker.execute(ocr::close);
         worker.shutdown();
         if (speech != null) {
             speech.shutdown();
@@ -234,6 +265,10 @@ public class CaptureActivity extends ComponentActivity {
         repeat.setMinHeight(dp(56));
         repeat.setOnClickListener(view -> speak(status.getText().toString(), true));
         column.addView(repeat);
+
+        reader = new ReaderPanel(this, this::speakPassage, this::requestVoice,
+                this::stopSpeech, this::readerSettings, this::requestVisuals, this::retake, () -> !busy);
+        column.addView(reader);
 
         FrameLayout imageArea = new FrameLayout(this);
         imageArea.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -446,6 +481,10 @@ public class CaptureActivity extends ComponentActivity {
     }
 
     private void capture() {
+        if (reader.full()) {
+            showMessage(R.string.session_full);
+            return;
+        }
         if (busy || shutter == null || !canSpeak || !getLifecycle().getCurrentState()
                 .isAtLeast(Lifecycle.State.RESUMED)) {
             return;
@@ -501,17 +540,41 @@ public class CaptureActivity extends ComponentActivity {
             rejected(getString(R.string.retake_reason, getString(result.guidance().message)));
             return;
         }
-        busy = false;
         hasPhoto = true;
         provider.unbindAll();
         shutter = null;
         torch.setVisibility(View.GONE);
         preview.setVisibility(View.GONE);
+        currentImage = image;
         review.setImageBitmap(image);
         review.setVisibility(View.VISIBLE);
         updateAction();
         action.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        showMessage(R.string.photo_accepted);
+        showMessage(R.string.page_processing);
+        boolean preferArabic = deviceLanguage().getLanguage().equals("ar");
+        worker.execute(() -> {
+            DocumentPage page;
+            try {
+                page = ocr.read(image, preferArabic);
+            } catch (Exception | LinkageError failure) {
+                page = null;
+            }
+            DocumentPage resultPage = page;
+            runOnUiThread(() -> finishReading(resultPage));
+        });
+    }
+
+    private void finishReading(DocumentPage page) {
+        if (isDestroyed()) return;
+        busy = false;
+        updateAction();
+        if (page == null) showMessage(R.string.ocr_failed);
+        else {
+            status.setText(R.string.photo_accepted);
+            reader.append(page);
+            imagePage = reader.pageIndex();
+            imageDocument = page;
+        }
     }
 
     private void rejected(String message) {
@@ -532,6 +595,10 @@ public class CaptureActivity extends ComponentActivity {
     }
 
     private void retake() {
+        cancelVisuals();
+        currentImage = null;
+        imagePage = -1;
+        imageDocument = null;
         hasPhoto = false;
         review.setImageDrawable(null);
         review.setVisibility(View.GONE);
@@ -569,26 +636,232 @@ public class CaptureActivity extends ComponentActivity {
         speak(text, false);
     }
 
+    private Locale deviceLanguage() {
+        Locale locale = getResources().getConfiguration().getLocales().get(0);
+        return locale.getLanguage().equals("ar") ? locale : Locale.ENGLISH;
+    }
+
     private void configureVoice(int result) {
-        if (isDestroyed() || result != TextToSpeech.SUCCESS || speech == null) {
+        if (isDestroyed() || result != TextToSpeech.SUCCESS || speech == null) return;
+        Set<Voice> voices = speech.getVoices();
+        if (voices == null) return;
+        addVoice(voices, Locale.forLanguageTag("ar-EG"));
+        addVoice(voices, Locale.ENGLISH);
+        Voice preferred = localVoices.get(deviceLanguage().getLanguage());
+        voiceReady = preferred != null && speech.setVoice(preferred) == TextToSpeech.SUCCESS;
+        setSpeechRate();
+        if (voiceReady) speak(status.getText().toString(), false);
+    }
+
+    private void addVoice(Set<Voice> voices, Locale locale) {
+        voices.stream()
+                .filter(voice -> !voice.isNetworkConnectionRequired())
+                .filter(voice -> !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
+                .filter(voice -> voice.getLocale().getLanguage().equals(locale.getLanguage()))
+                .sorted(Comparator.<Voice>comparingInt(voice ->
+                        voice.getLocale().equals(locale) ? 1 : 0).reversed()
+                        .thenComparing(Comparator.comparingInt(Voice::getQuality).reversed()))
+                .findFirst().ifPresent(voice -> localVoices.put(locale.getLanguage(), voice));
+    }
+
+    private void stopSpeech() {
+        if (speech != null) speech.stop();
+        voiceInput.close();
+    }
+
+    private void speakPassage(CharSequence value) {
+        if (!canSpeak || speech == null) return;
+        AccessibilityManager access = getSystemService(AccessibilityManager.class);
+        if (access != null && access.isTouchExplorationEnabled()) return;
+        speech.stop();
+        if (value instanceof Spanned spanned) {
+            for (LocaleSpan span : spanned.getSpans(0, value.length(), LocaleSpan.class)) {
+                Voice voice = localVoices.get(span.getLocale().getLanguage());
+                if (voice != null) {
+                    speech.setVoice(voice);
+                    String part = value.subSequence(spanned.getSpanStart(span),
+                            spanned.getSpanEnd(span)).toString();
+                    enqueuePassage(part);
+                }
+            }
+        } else {
+            Voice preferred = localVoices.get(deviceLanguage().getLanguage());
+            if (preferred != null) {
+                speech.setVoice(preferred);
+                enqueuePassage(value.toString());
+            }
+        }
+    }
+
+    private void enqueuePassage(String text) {
+        int limit = TextToSpeech.getMaxSpeechInputLength();
+        int start = 0;
+        while (start < text.length()) {
+            int end = Math.min(text.length(), start + limit);
+            if (end < text.length()) {
+                int space = text.lastIndexOf(' ', end);
+                if (space > start) end = space;
+            }
+            speech.speak(text.substring(start, end), TextToSpeech.QUEUE_ADD, null, "page-reader");
+            start = end;
+        }
+    }
+
+    private void requestVoice() {
+        if (!VoiceInput.available(this)) {
+            reader.report(R.string.voice_unavailable);
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            stopSpeech();
+            microphonePermission.launch(Manifest.permission.RECORD_AUDIO);
+        } else {
+            startVoice();
+        }
+    }
+
+    private void startVoice() {
+        if (isDestroyed() || reader.currentPage() == null) return;
+        stopSpeech();
+        String language = switch (getSharedPreferences("reading", MODE_PRIVATE).getInt("commandLanguage", 0)) {
+            case 1 -> "ar-EG";
+            case 2 -> "en-US";
+            default -> deviceLanguage().getLanguage().equals("ar") ? "ar-EG" : "en-US";
+        };
+        // The recognizer and accessibility service provide their own listening cues.
+        if (tone != null) tone.startTone(ToneGenerator.TONE_PROP_BEEP, 100);
+        voiceInput.start(this, language, reader::command,
+                () -> reader.report(R.string.voice_not_recognized));
+    }
+
+    private void setSpeechRate() {
+        if (speech == null) return;
+        int rate = getSharedPreferences("reading", MODE_PRIVATE).getInt("rate", 1);
+        speech.setSpeechRate(rate == 0 ? .8f : rate == 2 ? 1.25f : 1f);
+    }
+
+    private void editVisualServer() {
+        LinearLayout inputs = new LinearLayout(this);
+        inputs.setOrientation(LinearLayout.VERTICAL);
+        inputs.setPadding(dp(18), 0, dp(18), 0);
+        EditText url = new EditText(this);
+        url.setSingleLine();
+        url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        url.setHint(R.string.visual_server);
+        if (visualEndpoint != null) url.setText(visualEndpoint.toString());
+        inputs.addView(url);
+        EditText token = new EditText(this);
+        token.setSingleLine();
+        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        token.setHint(R.string.visual_token);
+        inputs.addView(token);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.visual_server)
+                .setView(inputs).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    try {
+                        visualEndpoint = VisualService.endpoint(url.getText().toString());
+                        String entered = token.getText().toString().trim();
+                        if (!entered.isEmpty()) visualToken = entered;
+                        dialog.dismiss();
+                    } catch (java.io.IOException invalid) {
+                        url.setError(getString(R.string.visual_url_invalid));
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void requestVisuals() {
+        if (pendingVisuals != null) {
+            cancelVisuals();
+            status.setText(R.string.visual_cancelled);
             return;
         }
-        Locale locale = getResources().getConfiguration().getLocales().get(0);
-        Set<Voice> voices = speech.getVoices();
-        if (voices != null) {
-            voiceReady = voices.stream()
-                    .filter(voice -> !voice.isNetworkConnectionRequired())
-                    .filter(voice -> !voice.getFeatures().contains(
-                            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))
-                    .filter(voice -> voice.getLocale().getLanguage().equals(locale.getLanguage()))
-                    .sorted(Comparator.<Voice>comparingInt(voice ->
-                            voice.getLocale().equals(locale) ? 1 : 0).reversed()
-                            .thenComparing(Comparator.comparingInt(Voice::getQuality).reversed()))
-                    .anyMatch(voice -> speech.setVoice(voice) == TextToSpeech.SUCCESS);
+        if (currentImage == null || imageDocument == null || reader.pageIndex() != imagePage) {
+            reader.report(R.string.visual_failed);
+            return;
         }
-        if (voiceReady) {
-            speak(status.getText().toString(), false);
+        if (visualEndpoint == null) {
+            editVisualServer();
+            return;
         }
+        new AlertDialog.Builder(this).setTitle(R.string.visual_check).setMessage(R.string.visual_consent)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> startVisuals()).show();
+    }
+
+    private void startVisuals() {
+        VisualService service = new VisualService();
+        pendingVisuals = service;
+        Bitmap image = currentImage;
+        URL endpoint = visualEndpoint;
+        String token = visualToken;
+        String language = deviceLanguage().getLanguage();
+        DocumentPage page = imageDocument;
+        int index = imagePage;
+        status.setText(R.string.visual_pending);
+        visualWorker.execute(() -> {
+            DocumentPage update;
+            try {
+                update = service.analyze(endpoint, token, image, language, page);
+            } catch (Exception unavailable) {
+                update = null;
+            }
+            DocumentPage resultPage = update;
+            runOnUiThread(() -> {
+                if (isDestroyed() || pendingVisuals != service || imagePage != index) return;
+                pendingVisuals = null;
+                if (resultPage == null) {
+                    status.setText(R.string.visual_failed);
+                } else if (resultPage == page) {
+                    status.setText(R.string.visual_none);
+                } else {
+                    imageDocument = resultPage;
+                    reader.replace(index, resultPage);
+                    status.setText(R.string.visual_complete);
+                }
+            });
+        });
+    }
+
+    private void cancelVisuals() {
+        if (pendingVisuals != null) {
+            VisualService previous = pendingVisuals;
+            pendingVisuals = null;
+            // Disconnect can interact with a network operation. Keep it off the UI thread.
+            new Thread(previous::cancel, "echo-cancel-analysis").start();
+        }
+    }
+
+    private void readerSettings() {
+        String[] labels = {getString(R.string.speech_rate), getString(R.string.speech_language),
+                getString(R.string.speech_voices), getString(R.string.visual_server)};
+        new AlertDialog.Builder(this).setTitle(R.string.reader_settings)
+                .setItems(labels, (dialog, which) -> {
+                    switch (which) {
+                        case 0 -> chooseReadingSetting("rate", R.string.speech_rate, R.array.speech_rates, 1);
+                        case 1 -> chooseReadingSetting("commandLanguage", R.string.speech_language,
+                                R.array.speech_languages, 0);
+                        case 2 -> {
+                            try {
+                                startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+                            } catch (android.content.ActivityNotFoundException unavailable) {
+                                reader.report(R.string.settings_unavailable);
+                            }
+                        }
+                        default -> editVisualServer();
+                    }
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void chooseReadingSetting(String key, int title, int choices, int fallback) {
+        var preferences = getSharedPreferences("reading", MODE_PRIVATE);
+        new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(choices, preferences.getInt(key, fallback), (dialog, which) -> {
+                    preferences.edit().putInt(key, which).apply();
+                    setSpeechRate();
+                    dialog.dismiss();
+                }).setNegativeButton(android.R.string.cancel, null).show();
     }
 
     @SuppressWarnings("deprecation") // Explicit repeat for screen readers on supported Android versions.
@@ -600,6 +873,7 @@ public class CaptureActivity extends ComponentActivity {
             return;
         }
         if (voiceReady) {
+            speech.setVoice(localVoices.get(deviceLanguage().getLanguage()));
             speech.speak(message, TextToSpeech.QUEUE_FLUSH, null, "capture-guidance");
         } else if (tone != null && (repeat || lastSpoken == R.string.ready
                 || lastSpoken == R.string.photo_accepted || lastSpoken == R.string.capturing)) {

@@ -34,4 +34,96 @@
     <string name="permission_settings">To use the camera, allow camera access in app settings.</string>
     <string name="open_settings">Open app settings</string>
     <string name="automatic_capture_stopped">%1$s Automatic capture is off.</string>
+    <string name="page_processing">Photo captured. Reading the page.</string>
+    <string name="ocr_failed">The text reader could not start. You can try another capture.</string>
+    <string name="reading_mode">Reading detail</string>
+    <string name="overview">Page overview</string>
+    <string name="next_block">Next block</string>
+    <string name="previous_block">Previous block</string>
+    <string name="next_section">Next section</string>
+    <string name="previous_section">Previous section</string>
+    <string name="skip_visual">Skip figures</string>
+    <string name="repeat_passage">Repeat passage</string>
+    <string name="stop_reading">Stop speech</string>
+    <string name="previous_page">Previous page</string>
+    <string name="next_page">Next page</string>
+    <string name="find_heading">Find a heading</string>
+    <string name="ask_page">Ask about the page</string>
+    <string name="voice_command">Speak a command or question</string>
+    <string name="reader_settings">Reader settings</string>
+    <string name="clear_session">Clear session</string>
+    <string name="clear_session_confirm">Discard all pages in this session?</string>
+    <string name="session_cleared">Session cleared.</string>
+    <string name="session_full">This session has 20 pages. Clear it to start a new one.</string>
+    <string name="heading_unavailable">I could not find one matching heading.</string>
+    <string name="no_answer">I could not find a clear answer in the captured text.</string>
+    <string name="answer_excerpt">Page %1$d. %2$s %3$s</string>
+    <string name="no_more_blocks">No more matching blocks on this page.</string>
+    <string name="no_more_pages">There are no more pages in this direction.</string>
+    <string name="page_says">The page says.</string>
+    <string name="interpretation">Assistant description.</string>
+    <string name="unreadable_block">%1$s. This block is uncertain or unreadable.</string>
+    <string name="read_block">%1$s. %2$s %3$s</string>
+    <string name="visual_skipped">%1$s. Visual description is available in Standard or Full mode.</string>
+    <string name="visual_caption">The page caption says. %1$s</string>
+    <string name="page_overview">Page %1$d of %2$d. %3$d headings, %4$d identified visuals or tables, %5$d captions, and %6$d uncertain blocks.</string>
+    <string name="page_unreadable">Page %1$d of %2$d. I could not read enough text. Try another photo.</string>
+    <string name="page_heading">First heading. %1$s</string>
+    <string name="exact_caution">Exact mode reads the recognized text. Check important wording against the source.</string>
+    <string name="table_dimensions">%1$d rows including headers, %2$d columns.</string>
+    <string name="table_row">Data row %1$d.</string>
+    <string name="table_cell">%1$s. %2$s.</string>
+    <string name="empty_cell">Empty cell</string>
+    <string name="uncertain_cell">Uncertain text</string>
+    <string name="table_more">Choose Full detail for the remaining rows.</string>
+    <string name="listening">Listening for a command or question.</string>
+    <string name="voice_unavailable">On-device speech recognition is unavailable for this device or language. Use the buttons or type a question.</string>
+    <string name="voice_not_recognized">I could not recognize the command. Try again or use the buttons.</string>
+    <string name="mic_permission">Allow microphone access to speak commands. You can also use the other controls.</string>
+    <string name="speech_rate">Speech rate</string>
+    <string name="speech_language">Command language</string>
+    <string name="speech_voices">System voices</string>
+    <string name="settings_unavailable">System voice settings are unavailable on this device.</string>
+    <string name="visual_check">Describe visuals online</string>
+    <string name="visual_consent">Send this cropped page to your configured analysis server? It may send the image to its model provider. Use only pages you can share.</string>
+    <string name="visual_server">Analysis server HTTPS URL</string>
+    <string name="visual_token">Access token for this app session</string>
+    <string name="visual_url_invalid">Enter an HTTPS URL for your analysis server.</string>
+    <string name="visual_pending">Checking visuals. You can keep reading.</string>
+    <string name="visual_complete">Visual descriptions are ready. Use Next block or Page overview.</string>
+    <string name="visual_none">The server found no supported visual descriptions.</string>
+    <string name="visual_failed">Visual analysis is unavailable. The local text is still ready.</string>
+    <string name="visual_cancelled">Visual analysis cancelled.</string>
+    <string-array name="reading_modes">
+        <item>Quick</item>
+        <item>Standard</item>
+        <item>Full detail</item>
+        <item>Exact</item>
+    </string-array>
+    <string-array name="block_kinds">
+        <item>Title</item>
+        <item>Heading</item>
+        <item>Text</item>
+        <item>List item</item>
+        <item>Table</item>
+        <item>Equation</item>
+        <item>Reaction</item>
+        <item>Figure</item>
+        <item>Graph</item>
+        <item>Diagram</item>
+        <item>Caption</item>
+        <item>Sidebar</item>
+        <item>Footnote</item>
+        <item>Page number</item>
+    </string-array>
+    <string-array name="speech_rates">
+        <item>Slow</item>
+        <item>Normal</item>
+        <item>Fast</item>
+    </string-array>
+    <string-array name="speech_languages">
+        <item>Device language</item>
+        <item>Arabic (Egypt)</item>
+        <item>English</item>
+    </string-array>
 </resources>

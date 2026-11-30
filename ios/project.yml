@@ -1,0 +1,33 @@
+name: EchoVision
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+packages:
+  Tesseract:
+    url: https://github.com/caetanonetodev/libtesseract.git
+    exactVersion: 1.0.0
+targets:
+  EchoVision:
+    type: application
+    platform: iOS
+    sources:
+      - EchoVision
+      - path: ../app/src/main/assets/tessdata
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: Tesseract
+        product: libtesseract
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.echovision.reader
+        SWIFT_VERSION: "5.0"
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++", "-lz"]
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Echo Vision
+        INFOPLIST_KEY_NSCameraUsageDescription: Capture study pages.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Listen to on-device page commands when requested.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Interpret page commands using on-device recognition.
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
