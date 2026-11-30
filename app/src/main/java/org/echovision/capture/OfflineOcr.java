@@ -31,18 +31,31 @@ final class OfflineOcr {
             close();
             open(preferArabic);
         }
-        List<DocumentPage.Line> lines = new ArrayList<>();
         try {
-            engine.setImage(bitmap);
-            engine.getUTF8Text();
-            lines = regions(bitmap, TEXTLINE, 300);
-            DocumentPage page = DocumentPage.fromLines(lines);
-            if (lines.isEmpty()) return page;
-            List<DocumentPage.Line> words = regions(bitmap, WORD, 2500);
-            return withTables(page, GridTables.detect(bitmap, words, page.rtl()));
+            Scan preferred = scan(bitmap, TessBaseAPI.PageSegMode.PSM_AUTO);
+            if (DocumentPage.mayNeedSingleBlockPass(preferred.lines(), preferred.confidence())) {
+                Scan alternate = scan(bitmap, TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK);
+                if (DocumentPage.preferSingleBlockPass(preferred.lines(), alternate.lines(),
+                        preferred.confidence(), alternate.confidence())) preferred = alternate;
+            }
+            DocumentPage page = DocumentPage.fromLines(preferred.lines());
+            if (!preferred.lines().isEmpty()) {
+                page = withTables(page, GridTables.detect(bitmap, preferred.words(), page.rtl()));
+            }
+            return LocalVisuals.addChart(bitmap, page, preferArabic);
         } finally {
             engine.clear();
         }
+    }
+
+    private record Scan(List<DocumentPage.Line> lines, List<DocumentPage.Line> words, int confidence) {}
+
+    private Scan scan(Bitmap image, int mode) {
+        engine.setPageSegMode(mode);
+        engine.setImage(image);
+        engine.getUTF8Text();
+        return new Scan(regions(image, TEXTLINE, 300), regions(image, WORD, 2500),
+                engine.meanConfidence());
     }
 
     private List<DocumentPage.Line> regions(Bitmap image, int level, int maximum) {

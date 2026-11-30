@@ -53,6 +53,13 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
         for (int i = 0; i < ordered.size(); i++) {
             Line line = ordered.get(i);
             Kind kind = classify(line, i == 0, median);
+            if (kind == Kind.TEXT && i + 1 < ordered.size()) {
+                List<List<String>> row = tableCells(line.text());
+                List<List<String>> nextRow = tableCells(ordered.get(i + 1).text());
+                if (!row.isEmpty() && !nextRow.isEmpty() && row.get(0).size() == nextRow.get(0).size()) {
+                    kind = Kind.TABLE;
+                }
+            }
             List<List<String>> cells = kind == Kind.TABLE ? tableCells(line.text()) : List.of();
             if (kind == Kind.TABLE && i + 1 < ordered.size()) {
                 List<List<String>> grouped = new ArrayList<>(cells);
@@ -100,7 +107,7 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
         String text = line.text();
         Box box = line.box();
         if (CAPTION.matcher(text).matches()) return Kind.CAPTION;
-        if (!tableCells(text).isEmpty()) return Kind.TABLE;
+        if (text.startsWith("|") && text.endsWith("|") && !tableCells(text).isEmpty()) return Kind.TABLE;
         if (REACTION.matcher(text).matches()) return Kind.REACTION;
         if (text.contains("=") && EQUATION.matcher(text).matches()) return Kind.EQUATION;
         if (box.top() > .84 && text.matches("\\p{Nd}{1,4}")) return Kind.PAGE_NUMBER;
@@ -108,14 +115,14 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
                 && text.matches("^[*†‡\\p{Nd}].*")) return Kind.FOOTNOTE;
         if (text.matches("(?i)^(note|tip|ملاحظة|تنبيه)\\s*[:：].*")) return Kind.SIDEBAR;
         if (LIST.matcher(text).matches()) return Kind.LIST;
-        if (text.length() <= 100 && box.height() > median * 1.22) {
+        if (text.length() <= 100 && box.height() > median * (first && box.top() < .19 ? 1.10 : 1.22)) {
             return first ? Kind.TITLE : Kind.HEADING;
         }
         return Kind.TEXT;
     }
 
     private static List<List<String>> tableCells(String text) {
-        if (!text.contains("|")) return List.of();
+        if (!text.contains(" | ") || text.contains("[") || text.contains("]")) return List.of();
         String[] parts = text.trim().replaceAll("^\\||\\|$", "").split("\\|", -1);
         if (parts.length < 2 || parts.length > 10) return List.of();
         List<String> cells = new ArrayList<>();
@@ -124,20 +131,38 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
         return List.of(List.copyOf(cells));
     }
 
+    static boolean mayNeedSingleBlockPass(List<Line> lines, double confidence) {
+        return confidence < 84 && !hasTwoColumns(lines);
+    }
+
+    static boolean preferSingleBlockPass(List<Line> original, List<Line> alternate,
+            double originalConfidence, double alternateConfidence) {
+        int length = original.stream().mapToInt(line -> line.text().length()).sum();
+        int otherLength = alternate.stream().mapToInt(line -> line.text().length()).sum();
+        return otherLength > 0 && (length == 0 || (otherLength >= length * .65
+                && alternateConfidence >= originalConfidence + 5));
+    }
+
+    private static boolean hasTwoColumns(List<Line> lines) {
+        List<Line> left = lines.stream().filter(line -> line.box().right() <= .50)
+                .collect(java.util.stream.Collectors.toList());
+        List<Line> right = lines.stream().filter(line -> line.box().left() >= .50)
+                .collect(java.util.stream.Collectors.toList());
+        if (left.size() < 3 || right.size() < 3) return false;
+        double topLeft = left.stream().mapToDouble(line -> line.box().top()).min().orElse(1);
+        double endLeft = left.stream().mapToDouble(line -> line.box().bottom()).max().orElse(0);
+        double topRight = right.stream().mapToDouble(line -> line.box().top()).min().orElse(1);
+        double endRight = right.stream().mapToDouble(line -> line.box().bottom()).max().orElse(0);
+        return endLeft > topRight && endRight > topLeft;
+    }
+
     private static List<Line> order(List<Line> input, boolean rtl) {
         Comparator<Line> byTop = Comparator.comparingDouble(line -> line.box().centerY());
         Comparator<Line> bySide = Comparator.comparingDouble(line -> line.box().left());
         if (rtl) bySide = bySide.reversed();
         List<Line> sorted = new ArrayList<>(input);
         sorted.sort(byTop.thenComparing(bySide));
-        List<Line> left = sorted.stream().filter(line -> line.box().right() <= .50).collect(java.util.stream.Collectors.toList());
-        List<Line> right = sorted.stream().filter(line -> line.box().left() >= .50).collect(java.util.stream.Collectors.toList());
-        if (left.size() < 3 || right.size() < 3) return sorted;
-        double leftBottom = left.get(left.size() - 1).box().bottom();
-        double rightBottom = right.get(right.size() - 1).box().bottom();
-        if (leftBottom <= right.get(0).box().top() || rightBottom <= left.get(0).box().top()) {
-            return sorted;
-        }
+        if (!hasTwoColumns(sorted)) return sorted;
 
         List<Line> result = new ArrayList<>();
         List<Line> band = new ArrayList<>();

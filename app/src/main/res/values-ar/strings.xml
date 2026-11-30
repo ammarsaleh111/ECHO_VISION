@@ -35,6 +35,9 @@
     <string name="open_settings">فتح إعدادات التطبيق</string>
     <string name="automatic_capture_stopped">%1$s تم إيقاف التصوير التلقائي.</string>
     <string name="page_processing">تم التصوير. جارٍ قراءة الصفحة.</string>
+    <string name="choose_photo">اختيار صورة صفحة</string>
+    <string name="importing_photo">جارٍ فتح صورة الصفحة.</string>
+    <string name="import_failed">تعذّر فتح الصورة. جرّب صورة أخرى.</string>
     <string name="ocr_failed">تعذّر تشغيل قارئ النص. يمكنك تجربة تصوير صفحة أخرى.</string>
     <string name="reading_mode">مستوى التفاصيل</string>
     <string name="overview">نظرة عامة على الصفحة</string>

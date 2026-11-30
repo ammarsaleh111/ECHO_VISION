@@ -80,6 +80,8 @@ public class CaptureActivity extends ComponentActivity {
                 }
             });
 
+    private final ActivityResultLauncher<String> pickPhoto = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), this::importPhoto);
     private final ActivityResultLauncher<String> microphonePermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), allowed -> {
                 if (allowed) startVoice();
@@ -106,6 +108,7 @@ public class CaptureActivity extends ComponentActivity {
     private ImageView review;
     private TextView status;
     private Button action;
+    private Button importButton;
     private Button torch;
     private Switch autoCapture;
     private ProcessCameraProvider provider;
@@ -243,6 +246,18 @@ public class CaptureActivity extends ComponentActivity {
         });
         column.addView(action);
 
+        importButton = new Button(this);
+        importButton.setText(R.string.choose_photo);
+        importButton.setMinHeight(dp(48));
+        importButton.setOnClickListener(view -> {
+            if (reader.full()) showMessage(R.string.session_full);
+            else {
+                stopSpeech();
+                pickPhoto.launch("image/*");
+            }
+        });
+        column.addView(importButton);
+
         autoCapture = new Switch(this);
         autoCapture.setText(R.string.auto_capture);
         autoCapture.setMinHeight(dp(56));
@@ -330,7 +345,7 @@ public class CaptureActivity extends ComponentActivity {
             starting = false;
             try {
                 provider = future.get();
-                bindCamera();
+                if (!hasPhoto && !busy) bindCamera();
             } catch (InterruptedException failure) {
                 Thread.currentThread().interrupt();
                 cameraFailed();
@@ -530,6 +545,36 @@ public class CaptureActivity extends ComponentActivity {
         runOnUiThread(() -> acceptOrReject(result));
     }
 
+    private void importPhoto(Uri uri) {
+        if (uri == null || busy || !openCvReady || reader.full()) return;
+        busy = true;
+        analyzing = false;
+        frameGeneration++;
+        updateAction();
+        showMessage(R.string.importing_photo);
+        worker.execute(() -> {
+            Bitmap decoded;
+            try {
+                decoded = PhotoImport.read(getContentResolver(), uri);
+            } catch (Exception unreadable) {
+                decoded = null;
+            }
+            Bitmap photo = decoded;
+            runOnUiThread(() -> {
+                if (isDestroyed()) {
+                    if (photo != null) photo.recycle();
+                } else if (photo == null) {
+                    busy = false;
+                    showMessage(R.string.import_failed);
+                    updateAction();
+                    if (shutter != null && !hasPhoto) startGuidance();
+                } else {
+                    acceptOrReject(new CapturedPhoto(Guidance.READY, photo));
+                }
+            });
+        });
+    }
+
     private void acceptOrReject(CapturedPhoto result) {
         Bitmap image = result.image();
         if (isDestroyed()) {
@@ -540,14 +585,17 @@ public class CaptureActivity extends ComponentActivity {
             rejected(getString(R.string.retake_reason, getString(result.guidance().message)));
             return;
         }
+        cancelVisuals();
         hasPhoto = true;
-        provider.unbindAll();
+        if (provider != null) provider.unbindAll();
         shutter = null;
         torch.setVisibility(View.GONE);
         preview.setVisibility(View.GONE);
         currentImage = image;
         review.setImageBitmap(image);
         review.setVisibility(View.VISIBLE);
+        imagePage = -1;
+        imageDocument = null;
         updateAction();
         action.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         showMessage(R.string.page_processing);
@@ -615,6 +663,7 @@ public class CaptureActivity extends ComponentActivity {
         else if (shutter == null) label = R.string.start_camera;
         action.setText(label);
         action.setEnabled(!starting && !busy && !terminalFailure);
+        importButton.setEnabled(!starting && !busy && openCvReady);
         autoCapture.setEnabled(!busy && !hasPhoto && !terminalFailure);
         torch.setEnabled(!busy);
     }
@@ -760,9 +809,11 @@ public class CaptureActivity extends ComponentActivity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(view -> {
                     try {
-                        visualEndpoint = VisualService.endpoint(url.getText().toString());
+                        URL selected = VisualService.endpoint(url.getText().toString());
                         String entered = token.getText().toString().trim();
-                        if (!entered.isEmpty()) visualToken = entered;
+                        if (visualEndpoint == null || !visualEndpoint.toString().equals(selected.toString())
+                                || !entered.isEmpty()) visualToken = entered;
+                        visualEndpoint = selected;
                         dialog.dismiss();
                     } catch (java.io.IOException invalid) {
                         url.setError(getString(R.string.visual_url_invalid));

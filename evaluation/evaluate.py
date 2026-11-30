@@ -35,11 +35,15 @@ def page(subject, lines, language, style, kind, target):
     else:
         family = "DejaVu Sans:style=Oblique" if style == "handwriting-style" else "DejaVu Sans"
         anchor, x, direction = "la", 115, "ltr"
-    draw.text((x, 100), subject, fill="#171717", font=font(family, 67), anchor=anchor,
+    title_family = "DejaVu Sans" if language == "ar" and re.search("[a-zA-Z]", subject) else family
+    draw.text((x, 100), subject, fill="#171717", font=font(title_family, 67), anchor=anchor,
               direction=direction)
     for i, text in enumerate(lines):
+        line_family = family
+        if language == "ar" and re.search("[a-zA-Z]", text):
+            line_family = "DejaVu Sans" if style != "handwriting-style" else "DejaVu Sans:style=Oblique"
         y = 270 + i * 122 + (i % 3) * 9 * (style == "handwriting-style")
-        draw.text((x, y), text, fill="#252525", font=font(family, 49), anchor=anchor,
+        draw.text((x, y), text, fill="#252525", font=font(line_family, 49), anchor=anchor,
                   direction=direction)
     if kind == "graph":
         left, top = 180, 1020
@@ -176,16 +180,21 @@ def ocr(path, mode, language, output="txt"):
 
 def analyze(target, classes, size, language):
     tsv, seconds = ocr(target, 3, language, "tsv")
+    fallback_tsv, fallback_time = ocr(target, 6, language, "tsv")
     start = time.perf_counter()
     result = subprocess.run(["java", "-cp", str(classes), "org.echovision.capture.LayoutProbe",
-                             *map(str, size)], input=tsv, text=True, check=True,
+                             *map(str, size), str(target)], input=tsv + "\n---ECHO-SINGLE-BLOCK---\n" + fallback_tsv, text=True, check=True,
                             stdout=subprocess.PIPE)
     blocks = []
-    for line in result.stdout.splitlines():
+    rows = result.stdout.splitlines()
+    chart = rows[1].split("\t")[1]
+    if rows[0] == "SECOND_PASS":
+        seconds += fallback_time
+    for line in rows[2:]:
         kind, supported, literal = line.split("\t", 2)
         blocks.append({"kind": kind, "readable": supported == "true",
                        "literal": base64.b64decode(literal).decode()})
-    return blocks, seconds + time.perf_counter() - start
+    return blocks, chart, seconds + time.perf_counter() - start
 
 
 def main():
@@ -201,12 +210,12 @@ def main():
     with tempfile.TemporaryDirectory() as target:
         classes = Path(target)
         subprocess.run(["javac", "-encoding", "UTF-8", "-d", target, str(JAVA / "DocumentPage.java"),
-                        str(ROOT / "evaluation/LayoutProbe.java")], check=True)
+                        str(JAVA / "ChartGeometry.java"), str(ROOT / "evaluation/LayoutProbe.java")], check=True)
         results = {}
         for label, (expected, size) in cases.items():
             language = "eng+ara" if label.startswith("en-") else "ara+eng"
             baseline, baseline_time = ocr(args.out / f"{label}.jpg", 6, language)
-            blocks, structured_time = analyze(args.out / f"{label}.jpg", classes, size, language)
+            blocks, chart, structured_time = analyze(args.out / f"{label}.jpg", classes, size, language)
             structured = "\n".join(block["literal"] for block in blocks)
             supported = "\n".join(block["literal"] for block in blocks if block["readable"])
             source = "\n".join(expected)
@@ -216,6 +225,8 @@ def main():
                 "supported": score(source, supported),
                 "baseline_order": order_scores(expected, baseline),
                 "structured_order": order_scores(expected, structured),
+                "chart_trend": chart,
+                "chart_truth": "RISING" if label == "en-printed" else "NONE",
                 "reference": expected,
                 "ocr_baseline": baseline,
                 "blocks": blocks,

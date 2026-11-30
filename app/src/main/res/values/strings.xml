@@ -35,6 +35,9 @@
     <string name="open_settings">Open app settings</string>
     <string name="automatic_capture_stopped">%1$s Automatic capture is off.</string>
     <string name="page_processing">Photo captured. Reading the page.</string>
+    <string name="choose_photo">Choose a page photo</string>
+    <string name="importing_photo">Opening the page photo.</string>
+    <string name="import_failed">Could not open the photo. Try another image.</string>
     <string name="ocr_failed">The text reader could not start. You can try another capture.</string>
     <string name="reading_mode">Reading detail</string>
     <string name="overview">Page overview</string>
