@@ -109,17 +109,25 @@ final class ReaderPanel extends LinearLayout {
         group.addView(button);
     }
 
-    boolean full() { return session.size() >= ReadingSession.MAX_PAGES; }
+    int remainingPages() { return ReadingSession.MAX_PAGES - session.size(); }
+    boolean full() { return remainingPages() == 0; }
     int pageIndex() { return session.index(); }
 
-    void append(DocumentPage page) {
-        if (!session.append(page)) {
+    void append(DocumentPage page) { appendPages(List.of(page), ""); }
+
+    void appendPages(List<DocumentPage> pages, String notice) {
+        if (full()) {
             present(string(R.string.session_full));
             return;
         }
+        int first = session.size();
+        for (DocumentPage page : pages) {
+            if (!session.append(page)) break;
+        }
+        session.movePage(first - session.index());
         setVisibility(VISIBLE);
         controls.setVisibility(VISIBLE);
-        showOverview();
+        present(notice.isEmpty() ? current() : notice + " " + current());
     }
 
     void replace(int index, DocumentPage page) {

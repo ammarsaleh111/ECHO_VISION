@@ -39,6 +39,11 @@
     <string name="page_processing">Photo captured. Reading the page.</string>
     <string name="page_ready">Page ready. Use Page overview or Next block.</string>
     <string name="choose_photo">Choose a page photo</string>
+    <string name="choose_pdf">Choose a PDF</string>
+    <string name="importing_pdf">Opening the PDF and reading its pages offline.</string>
+    <string name="pdf_ready">PDF ready. Use Page overview or Next block.</string>
+    <string name="pdf_import_failed">Could not read this PDF. Choose an unlocked PDF up to 25 MB with readable text.</string>
+    <string name="pdf_session_limit">Only the pages that fit in this session were added.</string>
     <string name="importing_photo">Opening the page photo.</string>
     <string name="import_failed">Could not open the photo. Try another image.</string>
     <string name="ocr_failed">The text reader could not start. You can try another capture.</string>
@@ -76,7 +81,7 @@
     <string name="visual_skipped">%1$s. Visual description is available in Standard or Full mode.</string>
     <string name="visual_caption">The page caption says. %1$s</string>
     <string name="page_overview">Page %1$d of %2$d. %3$d headings, %4$d identified visuals or tables, %5$d captions, and %6$d uncertain blocks.</string>
-    <string name="page_unreadable">Page %1$d of %2$d. I could not read enough text. Try another photo.</string>
+    <string name="page_unreadable">Page %1$d of %2$d. There is no readable text on this page.</string>
     <string name="page_heading">First heading. %1$s</string>
     <string name="exact_caution">Exact mode reads the recognized text. Check important wording against the source.</string>
     <string name="table_dimensions">%1$d rows including headers, %2$d columns.</string>

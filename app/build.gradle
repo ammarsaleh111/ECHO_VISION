@@ -30,6 +30,7 @@ dependencies {
     implementation 'androidx.camera:camera-view:1.5.0'
     implementation 'androidx.exifinterface:exifinterface:1.4.1'
     implementation 'org.opencv:opencv:4.12.0'
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
     implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'

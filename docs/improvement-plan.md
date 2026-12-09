@@ -31,3 +31,8 @@ Record device model, screen-reader version, installed voices, lighting, and the 
 ## STEM verification before a school pilot
 
 Use pages that were excluded from OCR tuning. Include a negative decimal with a unit, a multiplication sign between variables, and a reaction with a subscript and an ionic charge. Photograph both sharp and difficult versions. At each formula, record the printed glyph, the recognized glyph, whether uncertainty was announced, and whether **Repeat symbols** named the glyph correctly. Report false accepts and unreadable symbols separately. Also record formulas that the app failed to detect as equations or reactions.
+
+
+## PDF acceptance checks
+
+Import a digital worksheet with Arabic, English, and a two-column page. Import a second worksheet with scanned pages and no text layer. Try a file that contains both page types, a page with no recoverable text, and a password-protected file. Turn on airplane mode before opening files already saved on the phone. Confirm that **Next page** follows the file order and that a long file fills only the remaining session slots. Compare the spoken headings, mixed-language lines, numbers, and formulas against the source.

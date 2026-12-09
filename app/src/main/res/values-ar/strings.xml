@@ -39,6 +39,11 @@
     <string name="page_processing">تم التصوير. جارٍ قراءة الصفحة.</string>
     <string name="page_ready">الصفحة جاهزة. اختر نظرة عامة أو المقطع التالي.</string>
     <string name="choose_photo">اختيار صورة صفحة</string>
+    <string name="choose_pdf">اختر ملف PDF</string>
+    <string name="importing_pdf">جاري فتح ملف PDF وقراءة صفحاته دون اتصال.</string>
+    <string name="pdf_ready">ملف PDF جاهز. استخدم نظرة عامة على الصفحة أو المقطع التالي.</string>
+    <string name="pdf_import_failed">تعذّرت قراءة ملف PDF. اختر ملفًا غير مقفل بحجم لا يتجاوز ٢٥ ميغابايت ويحتوي على نص مقروء.</string>
+    <string name="pdf_session_limit">أُضيفت الصفحات التي تتسع لها الجلسة فقط.</string>
     <string name="importing_photo">جارٍ فتح صورة الصفحة.</string>
     <string name="import_failed">تعذّر فتح الصورة. جرّب صورة أخرى.</string>
     <string name="ocr_failed">تعذّر تشغيل قارئ النص. يمكنك تجربة تصوير صفحة أخرى.</string>
@@ -76,7 +81,7 @@
     <string name="visual_skipped">%1$s. وصف الشكل متاح في الوضع العادي أو وضع التفاصيل الكاملة.</string>
     <string name="visual_caption">يقول التعليق في الصفحة. %1$s</string>
     <string name="page_overview">الصفحة %1$d من %2$d. عدد العناوين %3$d، والأشكال أو الجداول المحددة %4$d، والتعليقات %5$d، والمقاطع غير المؤكدة %6$d.</string>
-    <string name="page_unreadable">الصفحة %1$d من %2$d. لم أتمكن من قراءة نص كافٍ. جرّب التصوير مرة أخرى.</string>
+    <string name="page_unreadable">الصفحة %1$d من %2$d. لا يوجد نص مقروء في هذه الصفحة.</string>
     <string name="page_heading">العنوان الأول. %1$s</string>
     <string name="exact_caution">يقرأ الوضع الحرفي النص الذي تم التعرف عليه. راجع العبارات المهمة في المصدر.</string>
     <string name="table_dimensions">%1$d صفوف مع العناوين، و%2$d أعمدة.</string>

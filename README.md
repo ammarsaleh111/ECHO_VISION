@@ -1,6 +1,6 @@
 # Echo Vision v2
 
-Echo Vision helps blind and low-vision students listen to their Arabic, English, or mixed-language study pages. It extracts printed text on the device, announces a page overview, and lets students move through blocks and captured pages. Android also offers guided camera capture, ruled-table extraction, and a limited offline line-chart detector. Optional online descriptions use an analysis server you configure.
+Echo Vision helps blind and low-vision students listen to their Arabic, English, or mixed-language study pages. It reads captured pages and PDFs on the device, announces a page overview, and lets students move through blocks and captured pages. Android also offers guided camera capture, ruled-table extraction, and a limited offline line-chart detector. Optional online descriptions use an analysis server you configure.
 
 ## Run on Android
 

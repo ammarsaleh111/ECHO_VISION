@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 import VisionKit
 
 @main
@@ -26,6 +27,7 @@ struct ReaderScreen: View {
     @State private var scanning = false
     @State private var processing = false
     @State private var picker: PhotosPickerItem?
+    @State private var choosingPDF = false
     @State private var asking = false
     @State private var confirmingClear = false
     @State private var question = ""
@@ -51,6 +53,8 @@ struct ReaderScreen: View {
                         Text("Choose a page photo")
                     }
                     .disabled(processing || pages.count >= 20)
+                    Button("Choose a PDF") { choosingPDF = true }
+                        .disabled(processing || pages.count >= 20)
                     if !progress.isEmpty { Text(progress) }
                 }
                 if !pages.isEmpty {
@@ -129,6 +133,12 @@ struct ReaderScreen: View {
                     scanning = false
                 }
                 .ignoresSafeArea()
+            }
+            .fileImporter(isPresented: $choosingPDF, allowedContentTypes: [.pdf]) { result in
+                switch result {
+                case .success(let url): importPDF(url)
+                case .failure: report(local("Could not read this PDF. Choose an unlocked PDF up to 25 MB with readable text."))
+                }
             }
             .onChange(of: picker) { _, item in
                 if let item {
@@ -233,6 +243,32 @@ struct ReaderScreen: View {
         }
     }
 
+    private func importPDF(_ url: URL) {
+        let limit = 20 - pages.count
+        guard !processing, limit > 0 else { return }
+        processing = true
+        cancelVisual()
+        report(local("Opening the PDF and reading its pages offline."))
+        let arabic = self.arabic
+        Task {
+            let result = await Task.detached { try? PDFImport.read(url, limit: limit, arabic: arabic) }.value
+            processing = false
+            guard let result, result.pages.contains(where: { !$0.blocks.isEmpty }) else {
+                report(local("Could not read this PDF. Choose an unlocked PDF up to 25 MB with readable text."))
+                return
+            }
+            pageIndex = pages.count
+            pages.append(contentsOf: result.pages)
+            recentImage = nil
+            blockIndex = nil
+            progress = ""
+            let overview = current()
+            if result.omitted > 0 {
+                present(local("Only the pages that fit in this session were added.") + " " + overview)
+            } else { present(overview) }
+        }
+    }
+
     private func overview() {
         blockIndex = nil
         present(current())
@@ -243,7 +279,8 @@ struct ReaderScreen: View {
         let page = pages[pageIndex]
         guard let index = blockIndex, page.blocks.indices.contains(index) else {
             guard page.blocks.contains(where: \.readable) else {
-                return local("Could not read the page. Try another photo.")
+                return String(format: local("Page %d of %d. There is no readable text on this page."),
+                              pageIndex + 1, pages.count)
             }
             let headings = page.blocks.filter { $0.kind.section }.count
             let visuals = page.blocks.filter { $0.kind.visual || $0.kind == .table }.count

@@ -27,9 +27,15 @@ TalkBack and VoiceOver read the standard controls. Enable a local Arabic or Engl
 
 Choose **Reader settings** on Android or **Settings** on iPhone to adjust speech rate or select the command language. Open **Check reading voices** to see which Arabic and English voices are available and play a bilingual sample. Try the sample with your screen reader if you use one. On Android, **System voices** opens the device's voice settings, and **Reading voice** selects an installed voice. On iPhone, manage downloads under **Settings → Accessibility → Spoken Content → Voices**. Playback uses an available voice as a fallback when a passage's language is missing, which can affect pronunciation.
 
+## Open a worksheet PDF
+
+Choose **Choose a PDF** and select an unlocked file up to 25 MB. Echo Vision reads the file on the phone. It uses embedded text when available and runs offline OCR on scanned pages. The first imported page opens when processing finishes. Use **Next page** and **Previous page** for the remaining pages. The app keeps unreadable pages in order so page positions stay aligned with the file.
+
+Imported pages share the 20-page session limit with photos. If the file exceeds the remaining space, Echo Vision reads the first pages that fit and announces the limit. PDF text layers can have incorrect reading order, especially in complex layouts. The reader reports an unreadable page when it cannot recover useful text.
+
 ## Work with several pages
 
-Use **Take another photo** on Android, **Scan study pages** on iPhone, or **Choose a page photo** to add pages. **Previous page** and **Next page** move between them. The session holds up to 20 pages. Use **Clear session** to discard it. Session content is held in memory and can be lost when the app closes or the system restarts it.
+Use **Take another photo** on Android or **Scan study pages** on iPhone to capture more pages. Use **Choose a page photo** or **Choose a PDF** to add pages. **Previous page** and **Next page** move between them. The session holds up to 20 pages. Use **Clear session** to discard it. Session content is held in memory and can be lost when the app closes or the system restarts it.
 
 ## Describe visuals online
 

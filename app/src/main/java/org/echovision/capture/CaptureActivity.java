@@ -84,6 +84,8 @@ public class CaptureActivity extends ComponentActivity {
 
     private final ActivityResultLauncher<String> pickPhoto = registerForActivityResult(
             new ActivityResultContracts.GetContent(), this::importPhoto);
+    private final ActivityResultLauncher<String[]> pickPdf = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), this::importPdf);
     private final ActivityResultLauncher<String> microphonePermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), allowed -> {
                 if (allowed) startVoice();
@@ -112,6 +114,7 @@ public class CaptureActivity extends ComponentActivity {
     private TextView status;
     private Button action;
     private Button importButton;
+    private Button pdfButton;
     private Button retryAutoCapture;
     private Button torch;
     private Switch autoCapture;
@@ -275,6 +278,18 @@ public class CaptureActivity extends ComponentActivity {
             }
         });
         column.addView(importButton);
+
+        pdfButton = new Button(this);
+        pdfButton.setText(R.string.choose_pdf);
+        pdfButton.setMinHeight(dp(48));
+        pdfButton.setOnClickListener(view -> {
+            if (reader.full()) showMessage(R.string.session_full);
+            else {
+                stopSpeech();
+                pickPdf.launch(new String[]{"application/pdf"});
+            }
+        });
+        column.addView(pdfButton);
 
         autoCapture = new Switch(this);
         autoCapture.setText(R.string.auto_capture);
@@ -601,6 +616,43 @@ public class CaptureActivity extends ComponentActivity {
         });
     }
 
+    private void importPdf(Uri uri) {
+        if (uri == null || busy || reader.full()) return;
+        busy = true;
+        analyzing = false;
+        frameGeneration++;
+        updateAction();
+        showMessage(R.string.importing_pdf);
+        int limit = reader.remainingPages();
+        boolean arabic = deviceLanguage().getLanguage().equals("ar");
+        worker.execute(() -> {
+            PdfImport.Result result;
+            try {
+                result = PdfImport.read(this, uri, limit, ocr, arabic);
+            } catch (Exception | LinkageError unreadable) {
+                result = null;
+            }
+            PdfImport.Result imported = result;
+            runOnUiThread(() -> finishPdfImport(imported));
+        });
+    }
+
+    private void finishPdfImport(PdfImport.Result result) {
+        if (isDestroyed()) return;
+        busy = false;
+        if (result == null || result.pages().stream().allMatch(page -> page.blocks().isEmpty())) {
+            showMessage(R.string.pdf_import_failed);
+            updateAction();
+            if (shutter != null && !hasPhoto) startGuidance();
+            return;
+        }
+        showReview(null);
+        status.setText(R.string.pdf_ready);
+        String notice = result.omitted() > 0 ? getString(R.string.pdf_session_limit) : "";
+        reader.appendPages(result.pages(), notice);
+        updateAction();
+    }
+
     private void acceptOrReject(CapturedPhoto result) {
         Bitmap image = result.image();
         if (isDestroyed()) {
@@ -611,18 +663,7 @@ public class CaptureActivity extends ComponentActivity {
             rejected(getString(R.string.retake_reason, getString(result.guidance().message)));
             return;
         }
-        cancelVisuals();
-        automaticCapturePaused = false;
-        hasPhoto = true;
-        if (provider != null) provider.unbindAll();
-        shutter = null;
-        torch.setVisibility(View.GONE);
-        preview.setVisibility(View.GONE);
-        currentImage = image;
-        review.setImageBitmap(image);
-        review.setVisibility(View.VISIBLE);
-        imagePage = -1;
-        imageDocument = null;
+        showReview(image);
         updateAction();
         action.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         showMessage(R.string.page_processing);
@@ -637,6 +678,21 @@ public class CaptureActivity extends ComponentActivity {
             DocumentPage resultPage = page;
             runOnUiThread(() -> finishReading(resultPage));
         });
+    }
+
+    private void showReview(Bitmap image) {
+        cancelVisuals();
+        automaticCapturePaused = false;
+        hasPhoto = true;
+        if (provider != null) provider.unbindAll();
+        shutter = null;
+        torch.setVisibility(View.GONE);
+        preview.setVisibility(View.GONE);
+        currentImage = image;
+        review.setImageBitmap(image);
+        review.setVisibility(image == null ? View.GONE : View.VISIBLE);
+        imagePage = -1;
+        imageDocument = null;
     }
 
     private void finishReading(DocumentPage page) {
@@ -692,6 +748,7 @@ public class CaptureActivity extends ComponentActivity {
         action.setText(label);
         action.setEnabled(!starting && !busy && !terminalFailure);
         importButton.setEnabled(!starting && !busy && openCvReady);
+        pdfButton.setEnabled(!starting && !busy);
         autoCapture.setEnabled(!busy && !hasPhoto && !terminalFailure);
         retryAutoCapture.setVisibility(automaticCapturePaused && !hasPhoto && shutter != null
                 ? View.VISIBLE : View.GONE);

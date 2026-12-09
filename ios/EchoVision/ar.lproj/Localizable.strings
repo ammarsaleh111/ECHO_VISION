@@ -123,3 +123,9 @@
 "percent" = "بالمئة";
 "open bracket" = "فتح قوس مربع";
 "close bracket" = "إغلاق قوس مربع";
+
+"Choose a PDF" = "اختر ملف PDF";
+"Opening the PDF and reading its pages offline." = "جاري فتح ملف PDF وقراءة صفحاته دون اتصال.";
+"Could not read this PDF. Choose an unlocked PDF up to 25 MB with readable text." = "تعذّرت قراءة ملف PDF. اختر ملفًا غير مقفل بحجم لا يتجاوز ٢٥ ميغابايت ويحتوي على نص مقروء.";
+"Only the pages that fit in this session were added." = "أُضيفت الصفحات التي تتسع لها الجلسة فقط.";
+"Page %d of %d. There is no readable text on this page." = "الصفحة %d من %d. لا يوجد نص مقروء في هذه الصفحة.";
