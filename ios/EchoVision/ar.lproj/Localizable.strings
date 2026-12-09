@@ -91,3 +91,10 @@
 "Visual analysis is unavailable." = "تحليل الأشكال غير متاح.";
 "Visual descriptions are ready." = "أوصاف الأشكال جاهزة.";
 "No supported visual descriptions were found." = "لم أجد أوصافًا مدعومة للأشكال.";
+
+"Check reading voices" = "التحقق من أصوات القراءة";
+"Play bilingual sample" = "تشغيل عينة ثنائية اللغة";
+"Available" = "متاح";
+"Needs download" = "يحتاج إلى تنزيل";
+"A reading voice is missing. Check reading voices in Settings." = "أحد أصوات القراءة غير متاح. تحقق من أصوات القراءة في الإعدادات.";
+"Arabic: %@\nEnglish: %@\n\nInstall missing voices in Settings under Accessibility → Spoken Content → Voices. Try the sample with VoiceOver enabled if you use it." = "العربية: %@\nالإنجليزية: %@\n\nنزّل الأصوات الناقصة من الإعدادات ضمن تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات. جرّب العينة مع تفعيل VoiceOver إذا كنت تستخدمه.";

@@ -49,8 +49,10 @@ import androidx.lifecycle.Lifecycle;
 
 import java.net.URL;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -102,6 +104,7 @@ public class CaptureActivity extends ComponentActivity {
 
     private final VoiceInput voiceInput = new VoiceInput();
     private final Map<String, Voice> localVoices = new HashMap<>();
+    private final Set<String> warnedMissingVoices = new HashSet<>();
     private OfflineOcr ocr;
     private ReaderPanel reader;
     private PreviewView preview;
@@ -117,6 +120,7 @@ public class CaptureActivity extends ComponentActivity {
     private TextToSpeech speech;
     private ToneGenerator tone;
     private boolean voiceReady;
+    private boolean voiceInitialized;
     private boolean automaticCapturePaused;
     private boolean starting;
     private boolean busy;
@@ -160,6 +164,7 @@ public class CaptureActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         canSpeak = true;
+        if (voiceInitialized) refreshVoices();
         stability.reset();
         if (openCvReady && !hasPhoto && !busy) {
             if (hasCameraPermission()) {
@@ -296,8 +301,14 @@ public class CaptureActivity extends ComponentActivity {
         repeat.setOnClickListener(view -> speak(status.getText().toString(), true));
         column.addView(repeat);
 
+        Button settings = new Button(this);
+        settings.setText(R.string.reader_settings);
+        settings.setMinHeight(dp(48));
+        settings.setOnClickListener(view -> readerSettings());
+        column.addView(settings);
+
         reader = new ReaderPanel(this, this::speakPassage, this::requestVoice,
-                this::stopSpeech, this::readerSettings, this::requestVisuals, this::retake, () -> !busy);
+                this::stopSpeech, this::requestVisuals, this::retake, () -> !busy);
         column.addView(reader);
 
         FrameLayout imageArea = new FrameLayout(this);
@@ -689,7 +700,8 @@ public class CaptureActivity extends ComponentActivity {
     }
 
     private void showGuidance(int message, long now) {
-        if (message != lastSpoken && now - lastSpeechTime >= GUIDANCE_PAUSE_MS) {
+        if (message != lastSpoken && now - lastSpeechTime >= GUIDANCE_PAUSE_MS
+                && (speech == null || !speech.isSpeaking())) {
             showMessage(message);
         }
     }
@@ -712,14 +724,22 @@ public class CaptureActivity extends ComponentActivity {
 
     private void configureVoice(int result) {
         if (isDestroyed() || result != TextToSpeech.SUCCESS || speech == null) return;
+        voiceInitialized = true;
+        refreshVoices();
+        if (voiceReady) speak(status.getText().toString(), false);
+    }
+
+    private void refreshVoices() {
+        localVoices.clear();
         Set<Voice> voices = speech.getVoices();
-        if (voices == null) return;
-        addVoice(voices, Locale.forLanguageTag("ar-EG"));
-        addVoice(voices, Locale.ENGLISH);
+        if (voices != null) {
+            addVoice(voices, Locale.forLanguageTag("ar-EG"));
+            addVoice(voices, Locale.ENGLISH);
+        }
+        warnedMissingVoices.removeAll(localVoices.keySet());
         Voice preferred = localVoices.get(deviceLanguage().getLanguage());
         voiceReady = preferred != null && speech.setVoice(preferred) == TextToSpeech.SUCCESS;
         setSpeechRate();
-        if (voiceReady) speak(status.getText().toString(), false);
     }
 
     private void addVoice(Set<Voice> voices, Locale locale) {
@@ -742,27 +762,42 @@ public class CaptureActivity extends ComponentActivity {
     }
 
     private void speakPassage(CharSequence value) {
-        if (!canSpeak || speech == null) return;
-        AccessibilityManager access = getSystemService(AccessibilityManager.class);
-        if (access != null && access.isTouchExplorationEnabled()) return;
+        if (!canSpeak || !voiceInitialized || usesScreenReader()) return;
+        String language = deviceLanguage().getLanguage();
+        Voice fallback = localVoices.getOrDefault(language,
+                localVoices.get(language.equals("ar") ? "en" : "ar"));
+        if (fallback == null) {
+            status.setText(R.string.no_local_reading_voice);
+            return;
+        }
         speech.stop();
-        if (value instanceof Spanned spanned) {
-            for (LocaleSpan span : spanned.getSpans(0, value.length(), LocaleSpan.class)) {
-                Voice voice = localVoices.get(span.getLocale().getLanguage());
-                if (voice != null) {
-                    speech.setVoice(voice);
-                    String part = value.subSequence(spanned.getSpanStart(span),
-                            spanned.getSpanEnd(span)).toString();
-                    enqueuePassage(part);
-                }
-            }
-        } else {
-            Voice preferred = localVoices.get(deviceLanguage().getLanguage());
-            if (preferred != null) {
-                speech.setVoice(preferred);
-                enqueuePassage(value.toString());
+        Spanned spanned = value instanceof Spanned annotated ? annotated
+                : ReaderPanel.withLanguages(value.toString(), language);
+        LocaleSpan[] spans = spanned.getSpans(0, value.length(), LocaleSpan.class);
+        Arrays.sort(spans, Comparator.comparingInt(spanned::getSpanStart));
+        boolean needsNotice = false;
+        for (LocaleSpan span : spans) {
+            String requested = span.getLocale().getLanguage();
+            if (!localVoices.containsKey(requested) && warnedMissingVoices.add(requested)) {
+                needsNotice = true;
             }
         }
+        if (needsNotice && speech.setVoice(fallback) == TextToSpeech.SUCCESS) {
+            enqueuePassage(getString(R.string.reading_voice_fallback));
+        }
+        for (LocaleSpan span : spans) {
+            Voice voice = localVoices.getOrDefault(span.getLocale().getLanguage(), fallback);
+            if (speech.setVoice(voice) == TextToSpeech.SUCCESS
+                    || speech.setVoice(fallback) == TextToSpeech.SUCCESS) {
+                enqueuePassage(value.subSequence(spanned.getSpanStart(span),
+                        spanned.getSpanEnd(span)).toString());
+            }
+        }
+    }
+
+    private boolean usesScreenReader() {
+        AccessibilityManager access = getSystemService(AccessibilityManager.class);
+        return access != null && access.isTouchExplorationEnabled();
     }
 
     private void enqueuePassage(String text) {
@@ -908,26 +943,48 @@ public class CaptureActivity extends ComponentActivity {
     }
 
     private void readerSettings() {
-        String[] labels = {getString(R.string.speech_rate), getString(R.string.speech_language),
-                getString(R.string.playback_voice), getString(R.string.speech_voices),
-                getString(R.string.visual_server)};
+        String[] labels = {getString(R.string.check_reading_voices), getString(R.string.speech_rate),
+                getString(R.string.speech_language), getString(R.string.playback_voice),
+                getString(R.string.speech_voices), getString(R.string.visual_server)};
         new AlertDialog.Builder(this).setTitle(R.string.reader_settings)
                 .setItems(labels, (dialog, which) -> {
                     switch (which) {
-                        case 0 -> chooseReadingSetting("rate", R.string.speech_rate, R.array.speech_rates, 1);
-                        case 1 -> chooseReadingSetting("commandLanguage", R.string.speech_language,
+                        case 0 -> checkReadingVoices();
+                        case 1 -> chooseReadingSetting("rate", R.string.speech_rate, R.array.speech_rates, 1);
+                        case 2 -> chooseReadingSetting("commandLanguage", R.string.speech_language,
                                 R.array.speech_languages, 0);
-                        case 2 -> choosePlaybackVoice();
-                        case 3 -> {
-                            try {
-                                startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
-                            } catch (android.content.ActivityNotFoundException unavailable) {
-                                reader.report(R.string.settings_unavailable);
-                            }
-                        }
+                        case 3 -> choosePlaybackVoice();
+                        case 4 -> openVoiceSettings();
                         default -> editVisualServer();
                     }
                 }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void openVoiceSettings() {
+        try {
+            startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            showMessage(R.string.settings_unavailable);
+        }
+    }
+
+    @SuppressWarnings("deprecation") // User-requested preview with TalkBack.
+    private void checkReadingVoices() {
+        if (voiceInitialized) refreshVoices();
+        String message = getString(R.string.reading_voice_check_status, voiceStatus("ar"), voiceStatus("en"));
+        new AlertDialog.Builder(this).setTitle(R.string.check_reading_voices)
+                .setMessage(message)
+                .setNeutralButton(R.string.speech_voices, (dialog, which) -> openVoiceSettings())
+                .setPositiveButton(R.string.play_voice_sample, (dialog, which) -> {
+                    CharSequence sample = ReaderPanel.withLanguages(getString(R.string.bilingual_voice_sample),
+                            deviceLanguage().getLanguage());
+                    if (usesScreenReader()) status.announceForAccessibility(sample);
+                    else speakPassage(sample);
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private String voiceStatus(String language) {
+        return getString(localVoices.containsKey(language) ? R.string.voice_available : R.string.voice_needs_download);
     }
 
     private void choosePlaybackVoice() {
@@ -972,8 +1029,7 @@ public class CaptureActivity extends ComponentActivity {
     @SuppressWarnings("deprecation") // Explicit repeat for screen readers on supported Android versions.
     private void speak(String message, boolean repeat) {
         if (!canSpeak) return;
-        AccessibilityManager accessibility = getSystemService(AccessibilityManager.class);
-        if (accessibility != null && accessibility.isTouchExplorationEnabled()) {
+        if (usesScreenReader()) {
             if (repeat) status.announceForAccessibility(message);
             return;
         }

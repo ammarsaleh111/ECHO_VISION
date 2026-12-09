@@ -13,15 +13,54 @@ final class VoiceControl: ObservableObject {
     private var tapped = false
     private var generation = 0
 
-    func speak(_ text: String, rate: Float) {
+    private var warnedMissingVoices: Set<SpeechRun.Language> = []
+
+    func availableLanguages() -> Set<SpeechRun.Language> {
+        Set(availableVoices().keys)
+    }
+
+    func speak(_ text: String, rate: Float, defaultLanguage: SpeechRun.Language) {
         stop()
+        let runs = SpeechRun.split(text, defaultLanguage: defaultLanguage)
         if UIAccessibility.isVoiceOverRunning {
-            UIAccessibility.post(notification: .announcement, argument: text)
+            let announcement = NSMutableAttributedString(string: "")
+            for run in runs {
+                announcement.append(NSAttributedString(string: run.text, attributes: [
+                    .accessibilitySpeechLanguage: run.language.preferredLocale
+                ]))
+            }
+            UIAccessibility.post(notification: .announcement, argument: announcement)
             return
         }
+
+        let voices = availableVoices()
+        let fallback = voices[defaultLanguage] ?? voices.values.first
+        let missing = Set(runs.map(\.language)).subtracting(voices.keys)
+        warnedMissingVoices.subtract(voices.keys)
+        if !missing.isSubset(of: warnedMissingVoices) {
+            warnedMissingVoices.formUnion(missing)
+            let message = NSLocalizedString(
+                "A reading voice is missing. Check reading voices in Settings.", comment: "")
+            enqueue(message, voice: fallback, rate: rate)
+        }
+        for run in runs {
+            enqueue(run.text, voice: voices[run.language] ?? fallback, rate: rate)
+        }
+    }
+
+    private func availableVoices() -> [SpeechRun.Language: AVSpeechSynthesisVoice] {
+        let installed = AVSpeechSynthesisVoice.speechVoices()
+        return Dictionary(uniqueKeysWithValues: SpeechRun.Language.allCases.compactMap { language in
+            let matching = installed.filter { $0.language.hasPrefix(language.rawValue + "-") }
+            guard let voice = matching.first(where: { $0.language == language.preferredLocale })
+                    ?? matching.first else { return nil }
+            return (language, voice)
+        })
+    }
+
+    private func enqueue(_ text: String, voice: AVSpeechSynthesisVoice?, rate: Float) {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: StudyPage.arabicDominates(text)
-                                                ? "ar-SA" : "en-US")
+        utterance.voice = voice
         utterance.rate = rate
         playback.speak(utterance)
     }

@@ -22,6 +22,7 @@ struct ReaderScreen: View {
     @State private var pages: [StudyPage] = []
     @State private var pageIndex = 0
     @State private var blockIndex: Int?
+    @State private var checkingVoices = false
     @State private var scanning = false
     @State private var processing = false
     @State private var picker: PhotosPickerItem?
@@ -91,6 +92,7 @@ struct ReaderScreen: View {
                     }
                 }
                 Section("Settings") {
+                    Button("Check reading voices") { checkingVoices = true }
                     Picker("Speech rate", selection: $rate) {
                         Text("Slow").tag(0.40)
                         Text("Normal").tag(0.48)
@@ -146,6 +148,15 @@ struct ReaderScreen: View {
                     cancelVisual()
                 }
             }
+            .alert("Check reading voices", isPresented: $checkingVoices) {
+                Button("Play bilingual sample") {
+                    speaker.speak("الدرس الأول. Lesson one. المسافة ٣ أمتار. The distance is 3 meters.",
+                                  rate: Float(rate), defaultLanguage: readingLanguage)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(voiceCheckMessage)
+            }
             .alert("Ask or give a command", isPresented: $asking) {
                 TextField("Question or command", text: $question)
                 Button("Submit") { command(question) }
@@ -184,6 +195,16 @@ struct ReaderScreen: View {
     }
 
     private var arabic: Bool { Locale.current.language.languageCode?.identifier == "ar" }
+    private var readingLanguage: SpeechRun.Language { arabic ? .arabic : .english }
+
+    private var voiceCheckMessage: String {
+        let voices = speaker.availableLanguages()
+        let arabicStatus = local(voices.contains(.arabic) ? "Available" : "Needs download")
+        let englishStatus = local(voices.contains(.english) ? "Available" : "Needs download")
+        return String(format: local("Arabic: %@\nEnglish: %@\n\nInstall missing voices in Settings under Accessibility → Spoken Content → Voices. Try the sample with VoiceOver enabled if you use it."),
+                      arabicStatus, englishStatus)
+    }
+
     private func local(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
     private func importPages(_ images: [Data]) {
@@ -366,12 +387,12 @@ struct ReaderScreen: View {
 
     private func present(_ text: String) {
         passage = text
-        speaker.speak(text, rate: Float(rate))
+        speaker.speak(text, rate: Float(rate), defaultLanguage: readingLanguage)
     }
 
     private func report(_ text: String) {
         progress = text
-        speaker.speak(text, rate: Float(rate))
+        speaker.speak(text, rate: Float(rate), defaultLanguage: readingLanguage)
     }
 
     private func analyzeVisuals() {

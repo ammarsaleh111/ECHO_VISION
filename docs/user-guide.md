@@ -25,7 +25,7 @@ TalkBack and VoiceOver read the standard controls. Enable a local Arabic or Engl
 3. Ask about visible content. For example, say “What is the formula?” or “What does the page say about the spring?” For previous captures, include “all pages” or «كل الصفحات». Echo Vision quotes a matching block and gives its page number when it finds a clear match.
 4. If local speech recognition is unavailable, use the buttons or type your question. On Android, use **Ask about the page**. On iPhone, use **Ask or give a command**.
 
-Choose **Reader settings** on Android or **Settings** on iPhone to adjust speech rate or select the command language. On Android, use **Reading voice** to select an installed voice and **System voices** to manage voice downloads.
+Choose **Reader settings** on Android or **Settings** on iPhone to adjust speech rate or select the command language. Open **Check reading voices** to see which Arabic and English voices are available and play a bilingual sample. Try the sample with your screen reader if you use one. On Android, **System voices** opens the device's voice settings, and **Reading voice** selects an installed voice. On iPhone, manage downloads under **Settings → Accessibility → Spoken Content → Voices**. Playback uses an available voice as a fallback when a passage's language is missing, which can affect pronunciation.
 
 ## Work with several pages
 

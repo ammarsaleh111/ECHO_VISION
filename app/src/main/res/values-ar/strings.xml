@@ -88,6 +88,13 @@
     <string name="mic_permission">اسمح بالوصول إلى الميكروفون لاستخدام الأوامر الصوتية. يمكنك أيضًا استخدام الأزرار الأخرى.</string>
     <string name="speech_rate">سرعة الكلام</string>
     <string name="speech_language">لغة الأوامر</string>
+    <string name="check_reading_voices">التحقق من أصوات القراءة</string>
+    <string name="play_voice_sample">تشغيل عينة ثنائية اللغة</string>
+    <string name="voice_available">متاح</string>
+    <string name="voice_needs_download">يحتاج إلى تنزيل</string>
+    <string name="reading_voice_check_status">العربية: %1$s\nالإنجليزية: %2$s\n\nافتح أصوات النظام لتثبيت الأصوات الناقصة. جرّب العينة مع تفعيل TalkBack إذا كنت تستخدمه.</string>
+    <string name="reading_voice_fallback">أحد أصوات القراءة غير متاح. سيُستخدم الصوت المتاح. تحقق من أصوات القراءة في إعدادات القارئ.</string>
+    <string name="no_local_reading_voice">لا يوجد صوت للقراءة. افتح إعدادات القارئ واختر التحقق من أصوات القراءة.</string>
     <string name="speech_voices">أصوات النظام</string>
     <string name="playback_voice">صوت القراءة</string>
     <string name="settings_unavailable">إعدادات أصوات النظام غير متاحة على هذا الجهاز.</string>

@@ -29,7 +29,7 @@ final class ReaderPanel extends LinearLayout {
     private final SharedPreferences preferences;
 
     ReaderPanel(Context context, Consumer<CharSequence> speak, Runnable microphone,
-            Runnable stop, Runnable options, Runnable describeVisuals, Runnable clearImages,
+            Runnable stop, Runnable describeVisuals, Runnable clearImages,
             BooleanSupplier canClear) {
         super(context);
         this.speak = speak;
@@ -88,7 +88,6 @@ final class ReaderPanel extends LinearLayout {
         addButton(controls, R.string.ask_page, () -> prompt(R.string.ask_page, this::question));
         addButton(controls, R.string.voice_command, microphone);
         addButton(controls, R.string.visual_check, describeVisuals);
-        addButton(controls, R.string.reader_settings, options);
         addButton(controls, R.string.clear_session, () -> new AlertDialog.Builder(context)
                 .setTitle(R.string.clear_session).setMessage(R.string.clear_session_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -287,7 +286,7 @@ final class ReaderPanel extends LinearLayout {
     }
 
     private void present(String text) {
-        SpannableString accessible = withLanguages(text);
+        SpannableString accessible = withLanguages(text, arabic ? "ar" : "en");
         boolean unchanged = text.contentEquals(passage.getText());
         passage.setText(accessible);
         if (unchanged && touchExploration()) passage.announceForAccessibility(accessible);
@@ -300,31 +299,13 @@ final class ReaderPanel extends LinearLayout {
         return access != null && access.isTouchExplorationEnabled();
     }
 
-    static SpannableString withLanguages(String text) {
+    static SpannableString withLanguages(String text, String defaultLanguage) {
         SpannableString value = new SpannableString(text);
-        String current = null;
-        int start = 0;
-        for (int i = 0; i < text.length(); ) {
-            int c = text.codePointAt(i);
-            if (Character.isLetter(c)) {
-                Character.UnicodeScript script = Character.UnicodeScript.of(c);
-                String language = script == Character.UnicodeScript.ARABIC ? "ar"
-                        : script == Character.UnicodeScript.LATIN ? "en" : current;
-                if (language != null && !language.equals(current)) {
-                    if (current != null) setLanguage(value, current, start, i);
-                    start = i;
-                    current = language;
-                }
-            }
-            i += Character.charCount(c);
+        for (SpeechRuns.Run run : SpeechRuns.split(text, defaultLanguage)) {
+            value.setSpan(new LocaleSpan(Locale.forLanguageTag(run.language())), run.start(),
+                    run.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        if (current != null) setLanguage(value, current, start, text.length());
         return value;
-    }
-
-    private static void setLanguage(SpannableString value, String language, int start, int end) {
-        value.setSpan(new LocaleSpan(Locale.forLanguageTag(language)), start, end,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private String string(int id, Object... args) {

@@ -88,6 +88,14 @@
     <string name="mic_permission">Allow microphone access to speak commands. You can also use the other controls.</string>
     <string name="speech_rate">Speech rate</string>
     <string name="speech_language">Command language</string>
+    <string name="check_reading_voices">Check reading voices</string>
+    <string name="play_voice_sample">Play bilingual sample</string>
+    <string name="voice_available">Available</string>
+    <string name="voice_needs_download">Needs download</string>
+    <string name="reading_voice_check_status">Arabic: %1$s\nEnglish: %2$s\n\nOpen System voices to install missing voice data. Try the sample with TalkBack enabled if you use it.</string>
+    <string name="reading_voice_fallback">A reading voice is missing. Using the available voice. Check reading voices in Reader settings.</string>
+    <string name="no_local_reading_voice">No reading voice is available. Open Reader settings and choose Check reading voices.</string>
+    <string name="bilingual_voice_sample" translatable="false">الدرس الأول. Lesson one. المسافة ٣ أمتار. The distance is 3 meters.</string>
     <string name="speech_voices">System voices</string>
     <string name="playback_voice">Reading voice</string>
     <string name="settings_unavailable">System voice settings are unavailable on this device.</string>
