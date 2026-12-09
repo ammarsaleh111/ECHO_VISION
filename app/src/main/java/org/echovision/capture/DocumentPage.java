@@ -16,12 +16,22 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
         double centerY() { return (top + bottom) / 2; }
     }
 
-    record Line(String text, Box box, float confidence) {}
+    record Line(String text, Box box, float confidence, Notation.Evidence symbols) {
+        Line(String text, Box box, float confidence) {
+            this(text, box, confidence, Notation.Evidence.UNAVAILABLE);
+        }
+    }
 
     record Block(int id, Kind kind, String literal, Box box, float confidence, String language,
-                 int anchor, List<List<String>> cells) {
+                 int anchor, List<List<String>> cells, Notation.Evidence symbols) {
+        Block(int id, Kind kind, String literal, Box box, float confidence, String language,
+                int anchor, List<List<String>> cells) {
+            this(id, kind, literal, box, confidence, language, anchor, cells, Notation.Evidence.UNAVAILABLE);
+        }
+
+        boolean notation() { return kind == Kind.EQUATION || kind == Kind.REACTION; }
         boolean readable() {
-            float threshold = kind == Kind.EQUATION || kind == Kind.REACTION ? 85 : 60;
+            float threshold = notation() ? 85 : 60;
             return confidence >= threshold && !literal.trim().isEmpty();
         }
         boolean visual() { return kind == Kind.FIGURE || kind == Kind.GRAPH || kind == Kind.DIAGRAM; }
@@ -35,7 +45,7 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
     private static final Pattern REACTION = Pattern.compile(
             ".*[A-Z].*(?:→|⇌|⟶|->|⇄).*?[A-Z].*");
     private static final Pattern EQUATION = Pattern.compile(
-            "[\\p{L}\\p{Nd}₀-₉⁰-⁹=≈≠≤≥+−×÷√*/^().,·²³⁻\\s-]{3,100}");
+            "[\\p{L}\\p{Nd}₀-₉⁰-⁹₊₋⁺⁻=≈≠≤≥<>+−±×÷√*/^().,٫،·²³%\\s-]{3,100}");
 
     static DocumentPage fromLines(List<Line> source) {
         List<Line> lines = new ArrayList<>();
@@ -84,7 +94,7 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
             int anchor = (kind == Kind.FOOTNOTE || kind == Kind.SIDEBAR) && !blocks.isEmpty()
                     ? blocks.get(blocks.size() - 1).id() : 0;
             blocks.add(new Block(blocks.size() + 1, kind, line.text(), line.box(), line.confidence(),
-                    languageOf(line.text()), anchor, cells));
+                    languageOf(line.text()), anchor, cells, line.symbols()));
         }
         return new DocumentPage(rtl, List.copyOf(blocks));
     }
@@ -108,8 +118,8 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
         Box box = line.box();
         if (CAPTION.matcher(text).matches()) return Kind.CAPTION;
         if (text.startsWith("|") && text.endsWith("|") && !tableCells(text).isEmpty()) return Kind.TABLE;
-        if (REACTION.matcher(text).matches()) return Kind.REACTION;
-        if (text.contains("=") && EQUATION.matcher(text).matches()) return Kind.EQUATION;
+        Kind notation = notationKind(text);
+        if (notation != null) return notation;
         if (box.top() > .84 && text.matches("\\p{Nd}{1,4}")) return Kind.PAGE_NUMBER;
         if (box.top() > .76 && box.height() < median * .83
                 && text.matches("^[*†‡\\p{Nd}].*")) return Kind.FOOTNOTE;
@@ -119,6 +129,12 @@ record DocumentPage(boolean rtl, List<Block> blocks) {
             return first ? Kind.TITLE : Kind.HEADING;
         }
         return Kind.TEXT;
+    }
+
+    static Kind notationKind(String text) {
+        if (text.length() > 120) return null;
+        if (REACTION.matcher(text).matches()) return Kind.REACTION;
+        return text.contains("=") && EQUATION.matcher(text).matches() ? Kind.EQUATION : null;
     }
 
     private static List<List<String>> tableCells(String text) {

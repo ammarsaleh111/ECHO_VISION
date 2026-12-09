@@ -49,6 +49,9 @@
     <string name="next_section">Next section</string>
     <string name="previous_section">Previous section</string>
     <string name="skip_visual">Skip figures</string>
+    <string name="repeat_symbols">Repeat symbols</string>
+    <string name="no_notation_selected">Choose an equation or reaction first.</string>
+    <string name="symbol_confidence_unavailable">Symbol confidence is unavailable. %1$s</string>
     <string name="repeat_passage">Repeat passage</string>
     <string name="stop_reading">Stop speech</string>
     <string name="previous_page">Previous page</string>

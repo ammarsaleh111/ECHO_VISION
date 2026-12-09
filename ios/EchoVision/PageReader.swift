@@ -7,6 +7,7 @@ struct PageBlock: Identifiable, Sendable {
     enum Kind: String, Sendable {
         case title, heading, text, list, table, equation, reaction, caption, figure, graph, diagram
 
+        var notation: Bool { self == .equation || self == .reaction }
         var visual: Bool { self == .figure || self == .graph || self == .diagram }
         var section: Bool { self == .title || self == .heading }
     }
@@ -16,7 +17,15 @@ struct PageBlock: Identifiable, Sendable {
     let literal: String
     let bounds: CGRect
     let confidence: Float
-    var readable: Bool { confidence >= (kind == .equation || kind == .reaction ? 85 : 60) }
+    var symbols: Notation.Evidence = .unavailable
+    var readable: Bool { confidence >= (kind.notation ? 85 : 60) }
+}
+
+struct PageLine {
+    let literal: String
+    let bounds: CGRect
+    let confidence: Float
+    var symbols: Notation.Evidence = .unavailable
 }
 
 struct StudyPage: Sendable {
@@ -47,7 +56,7 @@ struct StudyPage: Sendable {
 
         let width = CGFloat(pixGetWidth(bitmap))
         let height = CGFloat(pixGetHeight(bitmap))
-        var lines: [(String, CGRect, Float)] = []
+        var lines: [PageLine] = []
         repeat {
             if let pointer = TessResultIteratorGetUTF8Text(result, RIL_TEXTLINE) {
                 let text = String(cString: pointer).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -62,27 +71,33 @@ struct StudyPage: Sendable {
                     let bounds = CGRect(x: CGFloat(left) / width, y: CGFloat(top) / height,
                                         width: CGFloat(right - left) / width,
                                         height: CGFloat(bottom - top) / height)
-                    lines.append((text, bounds, TessResultIteratorConfidence(result, RIL_TEXTLINE)))
+                    let confidence = TessResultIteratorConfidence(result, RIL_TEXTLINE)
+                    let symbols = notationKind(text) != nil
+                        ? notationEvidence(text, result: result, iterator: iterator) : .unavailable
+                    lines.append(PageLine(literal: text, bounds: bounds, confidence: confidence, symbols: symbols))
                 }
             }
         } while lines.count < 300 && TessResultIteratorNext(result, RIL_TEXTLINE) != 0
+        return fromLines(lines)
+    }
+
+    static func fromLines(_ lines: [PageLine]) -> Self {
         guard !lines.isEmpty else { return StudyPage(blocks: []) }
-        let heights = lines.map { $0.1.height }.sorted()
+        let heights = lines.map(\.bounds.height).sorted()
         let median = heights[heights.count / 2]
-        let rtl = arabicDominates(lines.map { $0.0 }.joined(separator: " "))
+        let rtl = arabicDominates(lines.map(\.literal).joined(separator: " "))
         let ordered = readingOrder(lines, rtl: rtl)
         return StudyPage(blocks: ordered.enumerated().map { index, line in
-            let (literal, bounds, confidence) = line
+            let literal = line.literal
+            let bounds = line.bounds
             let kind: PageBlock.Kind
             if literal.range(of: #"^(figure|fig\.|graph|diagram|table|الشكل|الرسم|الجدول)\s"#,
                              options: [.regularExpression, .caseInsensitive]) != nil {
                 kind = .caption
             } else if literal.contains("|") {
                 kind = .table
-            } else if literal.contains("→") || literal.contains("⇌") || literal.contains("->") {
-                kind = .reaction
-            } else if literal.contains("=") && literal.count <= 100 {
-                kind = .equation
+            } else if let notation = notationKind(literal) {
+                kind = notation
             } else if literal.range(of: #"^(?:[•●-]|\p{Nd}{1,2}[.)])\s"#,
                                     options: .regularExpression) != nil {
                 kind = .list
@@ -92,32 +107,53 @@ struct StudyPage: Sendable {
                 kind = .text
             }
             return PageBlock(id: index, kind: kind, literal: literal, bounds: bounds,
-                             confidence: confidence)
+                             confidence: line.confidence, symbols: line.symbols)
         })
     }
 
-    private static func readingOrder(_ lines: [(String, CGRect, Float)], rtl: Bool)
-        -> [(String, CGRect, Float)] {
-        let sorted = lines.sorted {
-            if $0.1.midY != $1.1.midY { return $0.1.midY < $1.1.midY }
-            return rtl ? $0.1.midX > $1.1.midX : $0.1.midX < $1.1.midX
+    private static func notationKind(_ text: String) -> PageBlock.Kind? {
+        guard text.count <= 120 else { return nil }
+        if ["→", "⇌", "⟶", "->", "⇄"].contains(where: text.contains) { return .reaction }
+        return text.contains("=") && text.count <= 100 ? .equation : nil
+    }
+
+    private static func notationEvidence(_ literal: String, result: OpaquePointer, iterator: OpaquePointer)
+        -> Notation.Evidence {
+        var symbols: [Notation.Glyph] = []
+        while symbols.count < 256 {
+            guard let pointer = TessResultIteratorGetUTF8Text(result, RIL_SYMBOL) else { return .unavailable }
+            let symbol = String(cString: pointer)
+            TessDeleteText(pointer)
+            symbols.append(Notation.Glyph(text: symbol, confidence: TessResultIteratorConfidence(result, RIL_SYMBOL)))
+            if TessPageIteratorIsAtFinalElement(iterator, RIL_TEXTLINE, RIL_SYMBOL) != 0 {
+                return Notation.align(literal, with: symbols)
+            }
+            if TessResultIteratorNext(result, RIL_SYMBOL) == 0 { break }
         }
-        let left = sorted.filter { $0.1.maxX <= 0.5 }
-        let right = sorted.filter { $0.1.minX >= 0.5 }
+        return .unavailable
+    }
+
+    private static func readingOrder(_ lines: [PageLine], rtl: Bool) -> [PageLine] {
+        let sorted = lines.sorted {
+            if $0.bounds.midY != $1.bounds.midY { return $0.bounds.midY < $1.bounds.midY }
+            return rtl ? $0.bounds.midX > $1.bounds.midX : $0.bounds.midX < $1.bounds.midX
+        }
+        let left = sorted.filter { $0.bounds.maxX <= 0.5 }
+        let right = sorted.filter { $0.bounds.minX >= 0.5 }
         guard left.count >= 3, right.count >= 3, let leftFirst = left.first,
               let leftLast = left.last, let rightFirst = right.first, let rightLast = right.last,
-              leftLast.1.maxY >= rightFirst.1.minY, rightLast.1.maxY >= leftFirst.1.minY else {
+              leftLast.bounds.maxY >= rightFirst.bounds.minY, rightLast.bounds.maxY >= leftFirst.bounds.minY else {
             return sorted
         }
-        var result: [(String, CGRect, Float)] = []
-        var first: [(String, CGRect, Float)] = []
-        var second: [(String, CGRect, Float)] = []
+        var result: [PageLine] = []
+        var first: [PageLine] = []
+        var second: [PageLine] = []
         for line in sorted {
-            if line.1.minX < 0.5 && line.1.maxX > 0.5 {
+            if line.bounds.minX < 0.5 && line.bounds.maxX > 0.5 {
                 result += first + second + [line]
                 first.removeAll()
                 second.removeAll()
-            } else if (line.1.maxX <= 0.5) != rtl {
+            } else if (line.bounds.maxX <= 0.5) != rtl {
                 first.append(line)
             } else {
                 second.append(line)

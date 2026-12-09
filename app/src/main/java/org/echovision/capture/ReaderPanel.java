@@ -81,6 +81,7 @@ final class ReaderPanel extends LinearLayout {
         addButton(controls, R.string.previous_section, () -> move(ReadingSession.Move.PREVIOUS_SECTION));
         addButton(controls, R.string.skip_visual, () -> move(ReadingSession.Move.SKIP_VISUAL));
         addButton(controls, R.string.repeat_passage, () -> present(current()));
+        addButton(controls, R.string.repeat_symbols, this::repeatSymbols);
         addButton(controls, R.string.stop_reading, stop);
         addButton(controls, R.string.previous_page, () -> movePage(-1));
         addButton(controls, R.string.next_page, () -> movePage(1));
@@ -145,6 +146,7 @@ final class ReaderPanel extends LinearLayout {
             case "previous page", "الصفحة السابقة" -> movePage(-1);
             case "overview", "summary", "ملخص", "نظرة عامة" -> showOverview();
             case "repeat", "كرر", "اعد" -> present(current());
+            case "repeat symbols", "read symbols", "كرر الرموز", "اقرا الرموز" -> repeatSymbols();
             case "skip figure", "skip figures", "تخط الرسم", "تخطي الشكل" ->
                     move(ReadingSession.Move.SKIP_VISUAL);
             case "go deeper", "full detail", "التفاصيل", "المزيد" -> {
@@ -184,8 +186,9 @@ final class ReaderPanel extends LinearLayout {
         } else {
             String source = evidence.block().visual() ? string(R.string.interpretation)
                     : string(R.string.page_says);
+            var block = evidence.block();
             present(string(R.string.answer_excerpt, evidence.page(), source,
-                    evidence.block().literal()));
+                    block.notation() ? reviewNotation(block, false) : block.literal()));
         }
     }
 
@@ -209,6 +212,9 @@ final class ReaderPanel extends LinearLayout {
         if (block == null) return overview(page, mode);
 
         String label = kind(block.kind());
+        if (mode == ReadingSession.Depth.EXACT && block.notation() && block.confidence() >= 60) {
+            return string(R.string.read_block, label, string(R.string.page_says), reviewNotation(block, false));
+        }
         if (!block.readable()) return string(R.string.unreadable_block, label);
         if (block.visual()) {
             if (mode == ReadingSession.Depth.EXACT) return string(R.string.visual_skipped, label);
@@ -224,8 +230,7 @@ final class ReaderPanel extends LinearLayout {
         String literal = block.literal();
         if (mode != ReadingSession.Depth.EXACT) {
             if (block.kind() == DocumentPage.Kind.TABLE) literal = describeTable(block.cells(), mode);
-            if (block.kind() == DocumentPage.Kind.EQUATION || block.kind() == DocumentPage.Kind.REACTION) {
-                if (block.confidence() < 85) return string(R.string.unreadable_block, label);
+            if (block.notation()) {
                 literal = Notation.speak(literal, arabic, block.kind() == DocumentPage.Kind.REACTION);
             }
             if (mode == ReadingSession.Depth.QUICK && block.kind() == DocumentPage.Kind.TEXT
@@ -234,12 +239,20 @@ final class ReaderPanel extends LinearLayout {
                 literal = literal.substring(0, end > 0 ? end : 150) + "…";
             }
         }
-        if (mode == ReadingSession.Depth.EXACT && (block.kind() == DocumentPage.Kind.EQUATION
-                || block.kind() == DocumentPage.Kind.REACTION) && block.confidence() < 85) {
-            return string(R.string.unreadable_block, label);
-        }
         literal = literal.replace(GridTables.UNKNOWN, "[" + string(R.string.uncertain_cell) + "]");
         return string(R.string.read_block, label, string(R.string.page_says), literal);
+    }
+
+    private void repeatSymbols() {
+        var block = session.block();
+        if (block == null || !block.notation()) present(string(R.string.no_notation_selected));
+        else if (block.confidence() < 60) present(string(R.string.unreadable_block, kind(block.kind())));
+        else present(reviewNotation(block, true));
+    }
+
+    private String reviewNotation(DocumentPage.Block block, boolean symbols) {
+        String review = Notation.review(block.literal(), block.symbols(), block.confidence(), arabic, symbols);
+        return block.symbols().available() ? review : string(R.string.symbol_confidence_unavailable, review);
     }
 
     private String overview(DocumentPage page, ReadingSession.Depth mode) {

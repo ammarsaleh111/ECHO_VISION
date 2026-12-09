@@ -15,13 +15,13 @@ TalkBack and VoiceOver read the standard controls. Enable a local Arabic or Engl
 - **Page overview** tells you where you are in the session and what the app identified.
 - **Next block** and **Previous block** move through the page. **Next section** and **Previous section** jump to detected headings. **Skip figures** moves past a visual description and caption.
 - **Repeat passage** reads the selected block again. **Stop speech** stops app playback or active voice input.
-- Under **Reading detail**, choose Quick, Standard, Full detail, or Exact. Full detail includes more table rows or available visual details. Exact reads recognized wording and marks uncertain content. Check important assessment wording, symbols, and quantities against the source with a trusted reader when necessary.
+- Under **Reading detail**, choose Quick, Standard, Full detail, or Exact. Full detail includes more table rows or available visual details. Exact reads recognized wording and marks uncertain content. On an equation or reaction, listen for uncertainty beside individual symbols. Use **Repeat symbols** to hear names for signs, letters, subscripts, and charges while keeping your place. If symbol confidence is unavailable, the app says so. Check important assessment wording, symbols, and quantities against the source with a trusted reader when necessary.
 - Listen for **The page says** before recognized wording and **Assistant description** before a description inferred from an image.
 
 ## Ask or give a command
 
 1. Activate **Speak a command or question**. Grant microphone access if you want voice input. Wait for the listening cue.
-2. Say “next block,” “next section,” “repeat,” “overview,” “go deeper,” “read exactly,” or “go to” followed by a heading. In Arabic you can say «التالي»، «القسم التالي»، «كرر»، «ملخص»، «التفاصيل»، or «اذهب إلى» followed by a heading.
+2. Say “next block,” “next section,” “repeat,” “overview,” “go deeper,” “read exactly,” “repeat symbols,” or “go to” followed by a heading. In Arabic you can say «التالي»، «القسم التالي»، «كرر»، «ملخص»، «التفاصيل»، or «اذهب إلى» followed by a heading.
 3. Ask about visible content. For example, say “What is the formula?” or “What does the page say about the spring?” For previous captures, include “all pages” or «كل الصفحات». Echo Vision quotes a matching block and gives its page number when it finds a clear match.
 4. If local speech recognition is unavailable, use the buttons or type your question. On Android, use **Ask about the page**. On iPhone, use **Ask or give a command**.
 

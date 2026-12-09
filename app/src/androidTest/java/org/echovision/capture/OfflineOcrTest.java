@@ -44,6 +44,24 @@ public class OfflineOcrTest {
     }
 
     @Test
+    public void keepsSymbolEvidenceWithAnEquationFromNativeOcr() throws Exception {
+        assertTrue(OpenCVLoader.initLocal());
+        var context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        OfflineOcr reader = new OfflineOcr(context);
+        Bitmap image = page("Practice problems", "Read the value shown below.", "p = 12.5 + n");
+        try {
+            var blocks = reader.read(image, false).blocks();
+            var equation = blocks.stream().filter(DocumentPage.Block::notation).findFirst().orElseThrow();
+            assertEquals("p=12.5+n", equation.literal().replace(" ", ""));
+            assertTrue(equation.symbols().available());
+            assertEquals(8, equation.symbols().confidence().size());
+        } finally {
+            reader.close();
+            image.recycle();
+        }
+    }
+
+    @Test
     public void assignsNativeGridCellsToTheirHeaders() {
         assertTrue(OpenCVLoader.initLocal());
         Bitmap bitmap = Bitmap.createBitmap(900, 740, Bitmap.Config.ARGB_8888);

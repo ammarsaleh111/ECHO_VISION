@@ -26,3 +26,8 @@ Start timing each task when the instruction finishes. For capture, also time the
 | P01 | | | | | | | | |
 
 Record device model, screen-reader version, installed voices, lighting, and the worksheet used. Record participant codes and task observations only. Review consent separately for any recordings. Report counts and median times by platform, with the participant count. Prioritize any repeated blocker that prevents independent completion and any incorrectly spoken STEM value. Record the result as pending until the participant sessions are run.
+
+
+## STEM verification before a school pilot
+
+Use pages that were excluded from OCR tuning. Include a negative decimal with a unit, a multiplication sign between variables, and a reaction with a subscript and an ionic charge. Photograph both sharp and difficult versions. At each formula, record the printed glyph, the recognized glyph, whether uncertainty was announced, and whether **Repeat symbols** named the glyph correctly. Report false accepts and unreadable symbols separately. Also record formulas that the app failed to detect as equations or reactions.

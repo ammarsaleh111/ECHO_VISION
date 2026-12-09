@@ -17,6 +17,7 @@ import java.util.List;
 final class OfflineOcr {
     private static final int TEXTLINE = TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE;
     private static final int WORD = TessBaseAPI.PageIteratorLevel.RIL_WORD;
+    private static final int SYMBOL = TessBaseAPI.PageIteratorLevel.RIL_SYMBOL;
     private final Context context;
     private TessBaseAPI engine;
     private boolean arabicFirst;
@@ -72,13 +73,28 @@ final class OfflineOcr {
                     var box = new DocumentPage.Box(fraction(bounds.left, image.getWidth()),
                             fraction(bounds.top, image.getHeight()), fraction(bounds.right, image.getWidth()),
                             fraction(bounds.bottom, image.getHeight()));
-                    entries.add(new DocumentPage.Line(text.trim(), box, iterator.confidence(level)));
+                    String literal = text.trim();
+                    float confidence = iterator.confidence(level);
+                    var symbols = level == TEXTLINE && DocumentPage.notationKind(literal) != null
+                            ? notationEvidence(iterator, literal) : Notation.Evidence.UNAVAILABLE;
+                    entries.add(new DocumentPage.Line(literal, box, confidence, symbols));
                 }
             } while (entries.size() < maximum && iterator.next(level));
         } finally {
             iterator.delete();
         }
         return entries;
+    }
+
+    private Notation.Evidence notationEvidence(ResultIterator iterator, String literal) {
+        List<Notation.Glyph> symbols = new ArrayList<>();
+        while (true) {
+            String symbol = iterator.getUTF8Text(SYMBOL);
+            if (symbol == null || symbols.size() >= 256) return Notation.Evidence.UNAVAILABLE;
+            symbols.add(new Notation.Glyph(symbol, iterator.confidence(SYMBOL)));
+            if (iterator.isAtFinalElement(TEXTLINE, SYMBOL)) return Notation.align(literal, symbols);
+            if (!iterator.next(SYMBOL)) return Notation.Evidence.UNAVAILABLE;
+        }
     }
 
     private DocumentPage withTables(DocumentPage page, List<GridTables.Table> tables) {

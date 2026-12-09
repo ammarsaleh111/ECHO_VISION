@@ -209,7 +209,7 @@ def main():
         cases[language + "-columns"] = columns(args.out / (language + "-columns.jpg"), language)
     with tempfile.TemporaryDirectory() as target:
         classes = Path(target)
-        subprocess.run(["javac", "-encoding", "UTF-8", "-d", target, str(JAVA / "DocumentPage.java"),
+        subprocess.run(["javac", "-encoding", "UTF-8", "-d", target, str(JAVA / "DocumentPage.java"), str(JAVA / "Notation.java"),
                         str(JAVA / "ChartGeometry.java"), str(ROOT / "evaluation/LayoutProbe.java")], check=True)
         results = {}
         for label, (expected, size) in cases.items():

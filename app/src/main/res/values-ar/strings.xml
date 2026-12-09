@@ -49,6 +49,9 @@
     <string name="next_section">القسم التالي</string>
     <string name="previous_section">القسم السابق</string>
     <string name="skip_visual">تخطّي الأشكال</string>
+    <string name="repeat_symbols">إعادة قراءة الرموز</string>
+    <string name="no_notation_selected">اختر معادلة أو تفاعلًا أولًا.</string>
+    <string name="symbol_confidence_unavailable">درجة الثقة في الرموز غير متاحة. %1$s</string>
     <string name="repeat_passage">إعادة المقطع</string>
     <string name="stop_reading">إيقاف الكلام</string>
     <string name="previous_page">الصفحة السابقة</string>

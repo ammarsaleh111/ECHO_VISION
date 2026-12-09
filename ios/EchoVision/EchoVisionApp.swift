@@ -68,6 +68,7 @@ struct ReaderScreen: View {
                         Button("Previous section") { move(-1, section: true) }
                         Button("Skip figures") { move(1, skipVisuals: true) }
                         Button("Repeat passage") { present(current()) }
+                        Button("Repeat symbols") { repeatSymbols() }
                         Button("Stop speech") { speaker.stop() }
                     }
                     Section("Page session") {
@@ -259,13 +260,16 @@ struct ReaderScreen: View {
         }
         let block = page.blocks[index]
         let kind = local(block.kind.rawValue.capitalized)
+        if mode == Mode.exact.rawValue, block.kind.notation, block.confidence >= 60 {
+            return kind + ". " + local("The page says.") + " " + reviewNotation(block)
+        }
         if !block.readable { return kind + ". " + local("This block is uncertain or unreadable.") }
         if block.kind.visual && mode == Mode.exact.rawValue {
             return kind + ". " + local("Visual description is available in Standard or Full detail.")
         }
         var literal = block.literal
         if mode != Mode.exact.rawValue {
-            if block.kind == .equation || block.kind == .reaction { literal = spokenNotation(literal) }
+            if block.kind.notation { literal = spokenNotation(literal) }
             if block.kind == .table {
                 literal = block.literal.split(separator: "|").map {
                     $0.trimmingCharacters(in: .whitespaces)
@@ -333,6 +337,7 @@ struct ReaderScreen: View {
         case "skip figures", "تخطي الاشكال": move(1, skipVisuals: true)
         case "overview", "ملخص": overview()
         case "repeat", "كرر": present(current())
+        case "repeat symbols", "read symbols", "كرر الرموز", "اقرا الرموز": repeatSymbols()
         case "exact", "حرفيا": mode = Mode.exact.rawValue; present(current())
         case "go deeper", "التفاصيل": mode = Mode.full.rawValue; present(current())
         default:
@@ -381,8 +386,28 @@ struct ReaderScreen: View {
             present(local("I could not find a clear answer in the captured text."))
             return
         }
+        let block = match.1
+        let literal = block.kind.notation ? reviewNotation(block) : block.literal
         present(String(format: local("Page %d."), match.0 + 1) + " "
-                + local(match.1.kind.visual ? "Assistant description." : "The page says.") + " " + match.1.literal)
+                + local(block.kind.visual ? "Assistant description." : "The page says.") + " " + literal)
+    }
+
+    private func repeatSymbols() {
+        guard pages.indices.contains(pageIndex), let blockIndex,
+              pages[pageIndex].blocks.indices.contains(blockIndex) else {
+            present(local("Choose an equation or reaction first."))
+            return
+        }
+        let block = pages[pageIndex].blocks[blockIndex]
+        if !block.kind.notation { present(local("Choose an equation or reaction first.")) }
+        else if block.confidence < 60 { present(local("This block is uncertain or unreadable.")) }
+        else { present(reviewNotation(block, nameEverySymbol: true)) }
+    }
+
+    private func reviewNotation(_ block: PageBlock, nameEverySymbol: Bool = false) -> String {
+        let reviewed = Notation.review(block.literal, evidence: block.symbols, confidence: block.confidence,
+                                       nameEverySymbol: nameEverySymbol)
+        return block.symbols.available ? reviewed : local("Symbol confidence is unavailable.") + " " + reviewed
     }
 
     private func present(_ text: String) {
