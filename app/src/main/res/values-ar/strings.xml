@@ -33,7 +33,9 @@
     <string name="take_another">التقاط صورة أخرى</string>
     <string name="permission_settings">لاستخدام الكاميرا، اسمح بالوصول إليها في إعدادات التطبيق.</string>
     <string name="open_settings">فتح إعدادات التطبيق</string>
-    <string name="automatic_capture_stopped">%1$s تم إيقاف التصوير التلقائي.</string>
+    <string name="automatic_capture_stopped">%1$s تم إيقاف التصوير التلقائي. اختر إعادة محاولة التصوير التلقائي للمتابعة.</string>
+    <string name="retry_automatic_capture">إعادة محاولة التصوير التلقائي</string>
+    <string name="automatic_capture_resumed">تم استئناف التصوير التلقائي. اتبع إرشادات التأطير.</string>
     <string name="page_processing">تم التصوير. جارٍ قراءة الصفحة.</string>
     <string name="page_ready">الصفحة جاهزة. اختر نظرة عامة أو المقطع التالي.</string>
     <string name="choose_photo">اختيار صورة صفحة</string>

@@ -51,5 +51,6 @@ In the app, open **Analysis server** settings and provide your full HTTPS endpoi
 - [Accessible user guide](docs/user-guide.md)
 - [Demo script](docs/demo.md)
 - [Known limitations and roadmap](docs/roadmap.md)
+- [Accessibility improvements and student pilot](docs/improvement-plan.md)
 
 The bundled English and Arabic trained data come from Tesseract tessdata_fast 4.1.0. Its Apache 2.0 license is included with the models. [Upstream model release](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0)

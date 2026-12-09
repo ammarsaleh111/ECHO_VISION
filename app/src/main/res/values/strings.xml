@@ -33,7 +33,9 @@
     <string name="take_another">Take another photo</string>
     <string name="permission_settings">To use the camera, allow camera access in app settings.</string>
     <string name="open_settings">Open app settings</string>
-    <string name="automatic_capture_stopped">%1$s Automatic capture is off.</string>
+    <string name="automatic_capture_stopped">%1$s Automatic capture is off. Use Retry automatic capture to continue.</string>
+    <string name="retry_automatic_capture">Retry automatic capture</string>
+    <string name="automatic_capture_resumed">Automatic capture resumed. Follow the framing guidance.</string>
     <string name="page_processing">Photo captured. Reading the page.</string>
     <string name="page_ready">Page ready. Use Page overview or Next block.</string>
     <string name="choose_photo">Choose a page photo</string>

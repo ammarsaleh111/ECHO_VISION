@@ -4,7 +4,7 @@
 
 1. Open Echo Vision. On Android, activate **Allow camera** if prompted. On iPhone, activate **Scan study pages** and follow the system scanner.
 2. Put the sheet on a surface that contrasts with the paper. Start with a single flat sheet. Hold the back camera above it. Keep all four corners in view.
-3. On Android, listen to the framing guidance. **Repeat guidance** repeats the current instruction. **Turn light on** is available on phones with a camera light. Activate **Capture page** after the page is framed, or turn on **Automatic capture** and hold still. A failed shot turns automatic capture off. Turn it on again to retry hands-free.
+3. On Android, listen to the framing guidance. **Repeat guidance** repeats the current instruction. **Turn light on** is available on phones with a camera light. Activate **Capture page** after the page is framed, or turn on **Automatic capture** and hold still. After a failed shot, listen to the reason and activate **Retry automatic capture** to re-arm hands-free capture. **Capture page** is also available for a manual retry.
 4. On either platform, you can choose **Choose a page photo** to read an existing image instead. Open a photo that includes the whole page and has enough detail to read.
 5. Wait for the page overview. If the app says it could not read the page, try sharper lighting, a flatter page, or a clearer photo.
 

@@ -109,6 +109,7 @@ public class CaptureActivity extends ComponentActivity {
     private TextView status;
     private Button action;
     private Button importButton;
+    private Button retryAutoCapture;
     private Button torch;
     private Switch autoCapture;
     private ProcessCameraProvider provider;
@@ -116,6 +117,7 @@ public class CaptureActivity extends ComponentActivity {
     private TextToSpeech speech;
     private ToneGenerator tone;
     private boolean voiceReady;
+    private boolean automaticCapturePaused;
     private boolean starting;
     private boolean busy;
     private boolean hasPhoto;
@@ -161,7 +163,8 @@ public class CaptureActivity extends ComponentActivity {
         stability.reset();
         if (openCvReady && !hasPhoto && !busy) {
             if (hasCameraPermission()) {
-                openCamera();
+                if (shutter == null) openCamera();
+                else if (!analyzing) startGuidance();
             } else if (permissionNeedsSettings()) {
                 status.setText(R.string.permission_settings);
             }
@@ -246,6 +249,16 @@ public class CaptureActivity extends ComponentActivity {
         });
         column.addView(action);
 
+        retryAutoCapture = new Button(this);
+        retryAutoCapture.setText(R.string.retry_automatic_capture);
+        retryAutoCapture.setMinHeight(dp(56));
+        retryAutoCapture.setVisibility(View.GONE);
+        retryAutoCapture.setOnClickListener(view -> {
+            autoCapture.setChecked(true);
+            showMessage(R.string.automatic_capture_resumed);
+        });
+        column.addView(retryAutoCapture);
+
         importButton = new Button(this);
         importButton.setText(R.string.choose_photo);
         importButton.setMinHeight(dp(48));
@@ -265,6 +278,8 @@ public class CaptureActivity extends ComponentActivity {
                 .getBoolean(AUTO_CAPTURE, false));
         autoCapture.setOnCheckedChangeListener((button, enabled) -> {
             stability.reset();
+            if (enabled) automaticCapturePaused = false;
+            updateAction();
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(AUTO_CAPTURE, enabled).apply();
         });
         column.addView(autoCapture);
@@ -482,7 +497,7 @@ public class CaptureActivity extends ComponentActivity {
             matchingFrames = 0;
         }
         matchingFrames++;
-        if (stable && autoCapture.isChecked()) {
+        if (stable && autoCapture.isChecked() && !reader.full()) {
             capture();
         } else if (matchingFrames >= 2) {
             int message = guidance == Guidance.READY && !stable
@@ -586,6 +601,7 @@ public class CaptureActivity extends ComponentActivity {
             return;
         }
         cancelVisuals();
+        automaticCapturePaused = false;
         hasPhoto = true;
         if (provider != null) provider.unbindAll();
         shutter = null;
@@ -628,6 +644,7 @@ public class CaptureActivity extends ComponentActivity {
     private void rejected(String message) {
         busy = false;
         if (autoCapture.isChecked()) {
+            automaticCapturePaused = true;
             autoCapture.setChecked(false);
             message = getString(R.string.automatic_capture_stopped, message);
         }
@@ -665,6 +682,9 @@ public class CaptureActivity extends ComponentActivity {
         action.setEnabled(!starting && !busy && !terminalFailure);
         importButton.setEnabled(!starting && !busy && openCvReady);
         autoCapture.setEnabled(!busy && !hasPhoto && !terminalFailure);
+        retryAutoCapture.setVisibility(automaticCapturePaused && !hasPhoto && shutter != null
+                ? View.VISIBLE : View.GONE);
+        retryAutoCapture.setEnabled(!starting && !busy && !terminalFailure && !reader.full());
         torch.setEnabled(!busy);
     }
 
