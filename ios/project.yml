@@ -31,3 +31,21 @@ targets:
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Interpret page commands using on-device recognition.
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  EchoVisionTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [EchoVisionTests]
+    dependencies:
+      - target: EchoVision
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.echovision.reader.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  EchoVision:
+    build:
+      targets:
+        EchoVision: all
+    test:
+      targets: [EchoVisionTests]

@@ -36,8 +36,10 @@ public class PdfImportTest {
             var limited = PdfImport.read(context, uri, 1, ocr, false);
             assertEquals(1, limited.omitted());
             assertEquals(1, limited.pages().size());
-            assertTrue(limited.pages().get(0).blocks().stream().anyMatch(block ->
-                    block.literal().contains("Digital worksheet") && block.symbols().embedded()));
+            var digital = limited.pages().get(0).blocks();
+            assertEquals("Digital worksheet", digital.get(0).literal());
+            assertTrue(digital.stream().anyMatch(block -> block.symbols().embedded()
+                    && DocumentPage.searchable(block.literal()).contains("انتقال الحرارة")));
 
             var imported = PdfImport.read(context, uri, 2, ocr, false);
             assertEquals(0, imported.omitted());
@@ -65,6 +67,7 @@ public class PdfImportTest {
             ink.setTextSize(32);
             text.getCanvas().drawText("Digital worksheet", 55, 110, ink);
             text.getCanvas().drawText("Distance is measured in meters.", 55, 180, ink);
+            text.getCanvas().drawText("انتقال الحرارة", 400, 250, ink);
             document.finishPage(text);
 
             PdfDocument.Page raster = document.startPage(new PdfDocument.PageInfo.Builder(640, 800, 2).create());
