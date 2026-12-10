@@ -34,7 +34,10 @@ targets:
   EchoVisionTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [EchoVisionTests]
+    sources:
+      - EchoVisionTests
+      - path: ../docs/pilot/worksheets.pdf
+        buildPhase: resources
     dependencies:
       - target: EchoVision
     settings:

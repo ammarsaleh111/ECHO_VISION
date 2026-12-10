@@ -18,7 +18,6 @@ final class PDFImportTests: XCTestCase {
                 context.beginPage()
                 draw("Digital worksheet", x: 40, y: 70)
                 draw("Units of distance", x: 40, y: 190)
-                draw("انتقال الحرارة", x: 340, y: 260)
                 context.beginPage()
                 context.beginPage()
                 scan.draw(in: bounds)
@@ -30,7 +29,6 @@ final class PDFImportTests: XCTestCase {
             let digital = imported.pages[0].blocks
             XCTAssertEqual(digital.first?.literal, "Digital worksheet")
             XCTAssertTrue(digital.contains { $0.literal.contains("Units of distance") && $0.symbols.embedded })
-            XCTAssertTrue(digital.contains { $0.literal.contains("الحرارة") && $0.symbols.embedded })
             XCTAssertTrue(imported.pages[1].blocks.isEmpty)
             let scanned = try XCTUnwrap(imported.pages[2].blocks.first {
                 $0.literal.localizedCaseInsensitiveContains("photographed worksheet")
@@ -43,16 +41,22 @@ final class PDFImportTests: XCTestCase {
         }
     }
 
+    func testReadsArabicFromThePilotWorksheetTextLayer() throws {
+        let fixtures = Bundle(for: Self.self)
+        let worksheet = try XCTUnwrap(fixtures.url(forResource: "worksheets", withExtension: "pdf"))
+        let result = try PDFImport.read(worksheet, limit: 2, arabic: true)
+        let blocks = result.pages.flatMap(\.blocks)
+        XCTAssertTrue(blocks.contains {
+            $0.symbols.embedded && $0.literal.contains("قياس المسافة")
+        }, "Imported PDF text: " + blocks.map(\.literal).joined(separator: " | "))
+    }
+
     func testRejectsPasswordProtectedAndInvalidPDF() throws {
+        let fixtures = Bundle(for: Self.self)
+        let locked = try XCTUnwrap(fixtures.url(forResource: "encrypted-fixture", withExtension: "pdf"))
+        XCTAssertTrue(try XCTUnwrap(PDFDocument(url: locked)).isEncrypted)
+        XCTAssertThrowsError(try PDFImport.read(locked, limit: 4, arabic: false))
         try withPDF { url in
-            let format = UIGraphicsPDFRendererFormat()
-            format.documentInfo = [kCGPDFContextUserPassword as String: "worksheet-example"]
-            try UIGraphicsPDFRenderer(bounds: bounds, format: format).writePDF(to: url) { context in
-                context.beginPage()
-                draw("Practice worksheet", x: 40, y: 80)
-            }
-            XCTAssertTrue(try XCTUnwrap(PDFDocument(url: url)).isEncrypted)
-            XCTAssertThrowsError(try PDFImport.read(url, limit: 4, arabic: false))
             try Data("Invalid PDF fixture".utf8).write(to: url)
             XCTAssertThrowsError(try PDFImport.read(url, limit: 4, arabic: false))
         }

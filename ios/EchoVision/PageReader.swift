@@ -32,11 +32,12 @@ struct StudyPage: Sendable {
     var blocks: [PageBlock]
 
     static func read(_ image: Data, arabic: Bool) throws -> Self {
-        guard let root = Bundle.main.resourcePath, let api = TessBaseAPICreate() else {
+        guard let models = Bundle.main.url(forResource: "tessdata", withExtension: nil),
+              let api = TessBaseAPICreate() else {
             throw ReadError.unavailable
         }
         defer { TessBaseAPIDelete(api) }
-        guard TessBaseAPIInit3(api, root, arabic ? "ara+eng" : "eng+ara") == 0 else {
+        guard TessBaseAPIInit3(api, models.path, arabic ? "ara+eng" : "eng+ara") == 0 else {
             throw ReadError.unavailable
         }
         var pix = image.withUnsafeBytes {
