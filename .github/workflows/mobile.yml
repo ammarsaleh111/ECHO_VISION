@@ -24,6 +24,13 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - run: ./run.sh build
+      - name: Save Android pilot build
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-vision-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - run: ./run.sh check
       - run: python3 -m unittest server.test_echo_server
       - name: Enable emulator acceleration

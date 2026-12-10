@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Vision pilot worksheets</title>
+<style>
+  @page { size: A4; margin: 15mm; }
+  body { color: #152630; font: 16px/1.55 "DejaVu Sans", sans-serif; margin: 0 auto; max-width: 180mm; }
+  article { position: relative; padding: 3mm 1mm 12mm; min-height: 252mm; box-sizing: border-box; }
+  article + article { break-before: page; }
+  h1 { font-size: 29px; margin: 0; }
+  h2 { font-size: 21px; margin: 0 0 6px; }
+  header { border-bottom: 1px solid #455a64; padding-bottom: 12px; margin-bottom: 24px; }
+  section { margin-bottom: 24px; }
+  p { margin: 7px 0; }
+  [lang="ar"] { font: 21px/1.55 "Noto Naskh Arabic", serif; text-align: right; }
+  header p[lang="ar"] { font-size: 29px; margin: 3px 0; }
+  .notation { font-size: 28px; margin-top: 16px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; border: 1px solid #455a64; padding: 8px 12px; }
+  th { background-color: #e8eff2; }
+  footer { position: absolute; bottom: 4mm; left: 1mm; right: 1mm; display: flex; justify-content: space-between; font-size: 12px; }
+  @media screen { article { min-height: auto; padding: 20px; } footer { position: static; margin-top: 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <article aria-labelledby="motion-title">
+    <header>
+      <h1 id="motion-title">Motion and measurement</h1>
+      <p lang="ar" dir="rtl">الحركة والقياس</p>
+    </header>
+    <section aria-labelledby="distance">
+      <h2 id="distance">Measuring distance</h2>
+      <p lang="ar" dir="rtl">قياس المسافة</p>
+      <p>Measure the distance from the start marker.</p>
+      <p lang="ar" dir="rtl">قس المسافة من علامة البداية.</p>
+    </section>
+    <section aria-labelledby="trial-results">
+      <h2 id="trial-results">Trial results</h2>
+      <p lang="ar" dir="rtl">نتائج التجارب</p>
+      <table aria-labelledby="trial-results">
+        <thead>
+          <tr><th scope="col">Trial</th><th scope="col">Time (s)</th><th scope="col">Distance (m)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">1</th><td>2</td><td>4</td></tr>
+          <tr><th scope="row">2</th><td>3</td><td>9</td></tr>
+          <tr><th scope="row">3</th><td>4</td><td>16</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section aria-labelledby="formula">
+      <h2 id="formula">Formula</h2>
+      <p lang="ar" dir="rtl">المعادلة</p>
+      <p class="notation">v = d / t</p>
+    </section>
+    <footer><span>Echo Vision</span><span>1</span></footer>
+  </article>
+  <article aria-labelledby="lab-title">
+    <header>
+      <h1 id="lab-title">Laboratory review</h1>
+      <p lang="ar" dir="rtl">مراجعة المختبر</p>
+    </header>
+    <section aria-labelledby="displacement">
+      <h2 id="displacement">Displacement</h2>
+      <p lang="ar" dir="rtl">الإزاحة</p>
+      <p class="notation">d = −2.75 m</p>
+    </section>
+    <section aria-labelledby="area">
+      <h2 id="area">Area of a rectangle</h2>
+      <p lang="ar" dir="rtl">مساحة المستطيل</p>
+      <p class="notation">A = l × w</p>
+    </section>
+    <section aria-labelledby="reaction">
+      <h2 id="reaction">Chemical reaction</h2>
+      <p lang="ar" dir="rtl">تفاعل كيميائي</p>
+      <p class="notation">Ca²⁺ + SO₄²⁻ → CaSO₄</p>
+    </section>
+    <footer><span>Echo Vision</span><span>2</span></footer>
+  </article>
+</main>
+</body>
+</html>

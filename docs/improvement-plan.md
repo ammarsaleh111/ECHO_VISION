@@ -11,6 +11,8 @@ The next release should let a blind or low-vision student capture or open a bili
 
 ## First accessibility pilot
 
+The [pilot kit](pilot/README.md) includes the printable worksheet, facilitator prompts, device checks, and a scorecard.
+
 Recruit 5–8 blind or low-vision students for an initial usability round, with the appropriate consent and school arrangements. Include people who use TalkBack and people who use VoiceOver. Use their familiar navigation settings and original study pages. Keep the optional online description service off. Bring one typical low-cost Android phone and an iPhone when participants cannot use their own device.
 
 Ask each participant to complete these tasks, using one bilingual worksheet with a heading, a short table, and a formula.
